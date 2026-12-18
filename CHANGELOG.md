@@ -5,6 +5,45 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.3.0] — 2026-12-18
+
+Chủ vườn khen giao diện đẹp rồi góp ý tiếp: "cho chỉnh sửa đồ họa
+có khi lại hay hơn đó, nếu máy lag thì mặc định đồ họa thấp, còn muốn
+đẹp hơn chỉnh đồ họa cao, đồ họa càng cao càng chi tiết và thực tế".
+Bản này làm đúng như vậy.
+
+### Added
+
+- **Năm chế độ đồ họa** ở mục "Đồ họa" dưới khung đảo:
+  **Tự động** (mặc định), **Thấp**, **Trung bình**, **Cao**,
+  **Siêu thực**. Càng cao càng chi tiết thật, không chỉ to hơn:
+  độ phân giải canvas (0,62× → 2×), mật độ lấy mẫu địa hình
+  (2 → 9 điểm/ô), mật độ chất liệu quần xã, số lớp tán cây
+  (2 → 7), lấp lánh mặt nước, mưa, chim, đom đóm, độ mềm của mây,
+  tia nắng, bóng đổ mềm và hạt phim (film grain) ở mức Siêu thực.
+  Mức Thấp đồng thời giới hạn 30 FPS để tiết kiệm pin.
+- **Tự động theo máy thật**: đoán mức khởi đầu từ số nhân CPU,
+  bộ nhớ thiết bị, cảm ứng và mật độ điểm ảnh (không bao giờ bắt đầu
+  ở Siêu thực), rồi đo thời gian khung hình thật trong lúc chạy —
+  lag thì tự hạ mức (lag nặng hạ hai mức), máy khỏe nhiều dư địa thì
+  tự nâng. Mỗi lần tự chỉnh đều báo một câu và hiển thị mức hiện tại
+  kèm FPS thật cạnh nút chọn, để người xem biết chuyện gì đang xảy ra.
+  Logic quyết định nằm ở `src/quality.js`, thuần và có test.
+- **Nhớ lựa chọn**: mức đồ họa bạn chọn được lưu ngay trên máy của bạn
+  và có thể ghi trên URL (`?gfx=ultra`) để chia sẻ. Đây là thứ duy
+  nhất trang lưu lại — xem luật 6 đã sửa trong RULES.md.
+- **Test cho mức đồ họa** (`tests/quality.test.js`, tổng 18 test):
+  mỗi mức cao hơn chi tiết hơn hẳn mức dưới ở mọi tiêu chí, máy yếu
+  khởi đầu ở Thấp, máy mạnh ở Cao, chỉnh tay luôn thắng tự động,
+  và thuật toán tự chỉnh hạ khi lag / nâng khi dư địa.
+
+### Changed
+
+- **Luật 6 (RULES.md)** được làm rõ: trang không thu thập dữ liệu,
+  không tracking, không cookie; ngoại lệ duy nhất là lưu lựa chọn
+  đồ họa trong `localStorage` trên chính máy người xem. Sửa luật thì
+  ghi lý do ở đây, đúng như đầu RULES.md đã hứa.
+
 ## [0.2.0] — 2026-12-18
 
 Chủ vườn vào xem bản 0.1.0 và nhận xét: "cũng gì và này nọ đấy,

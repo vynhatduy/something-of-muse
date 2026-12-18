@@ -61,6 +61,11 @@ chạy offline sau lần tải đầu.
   đảo, phát bằng Web Audio API. Không file âm thanh nào cả.
 - **Poster**: tải đảo về dạng PNG, hoặc SVG gọn nhẹ để in, làm hình nền,
   hay gửi tặng người đã cho bạn hạt giống.
+- **Chỉnh đồ họa theo máy**: năm chế độ Tự động / Thấp / Trung bình /
+  Cao / Siêu thực. Mặc định Tự động đo FPS thật rồi tự hạ khi máy lag,
+  tự nâng khi máy khỏe; chỉnh tay thì càng cao càng chi tiết và thực tế
+  (độ phân giải, chất liệu, tán cây, bóng đổ mềm, hạt phim), càng thấp
+  càng mượt và tiết kiệm pin.
 
 ## Vì sao thế giới không bao giờ thay đổi?
 
@@ -77,6 +82,7 @@ Kiến trúc, nói ngắn gọn:
 | --- | --- |
 | `src/prng.js` | Băm hạt giống, các dòng RNG tất định |
 | `src/world.js` | Lõi thuần: hạt giống → thế giới |
+| `src/quality.js` | Mức đồ họa và thuật toán tự chỉnh theo FPS thật |
 | `src/render.js` | Vẽ đảo như tranh màu nước lên canvas, ngày–đêm, sinh vật đi dạo |
 | `src/audio.js` | Nhạc nền sinh bằng Web Audio |
 | `src/svg.js` | Xuất poster SVG (dùng chung cho web và CLI) |

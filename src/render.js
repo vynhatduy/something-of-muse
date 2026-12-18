@@ -18,6 +18,7 @@
 // clouds and birds on top of it.
 
 import { BIOMES } from "./world.js";
+import { QUALITY_LEVELS } from "./quality.js";
 
 // Sky keyframes by hour: [top, horizon, darkness 0..1]
 const SKY = [
@@ -186,9 +187,14 @@ function sampleRawTerrain(world, gx, gy) {
 
 const terrainCache = new WeakMap();
 
-function terrainLayer(world, width, height) {
-  const cached = terrainCache.get(world);
-  if (cached && cached.width === width && cached.height === height) return cached.canvas;
+function terrainLayer(world, width, height, quality) {
+  let perWorld = terrainCache.get(world);
+  if (!perWorld) {
+    perWorld = new Map();
+    terrainCache.set(world, perWorld);
+  }
+  const cacheKey = `${width}x${height}:${quality.id}`;
+  if (perWorld.has(cacheKey)) return perWorld.get(cacheKey);
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -197,7 +203,7 @@ function terrainLayer(world, width, height) {
 
   // Rasterise the smooth colour field at quarter-cell resolution, then
   // let the GPU-friendly canvas scaler smooth it the rest of the way.
-  const step = 4; // samples per cell
+  const step = quality.terrainStep; // colour-field samples per cell, by tier
   const field = document.createElement("canvas");
   field.width = world.width * step;
   field.height = world.height * step;
@@ -218,12 +224,13 @@ function terrainLayer(world, width, height) {
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(field, 0, 0, width, height);
 
-  paintBiomeTexture(ctx, world, width / world.width);
-  terrainCache.set(world, { width, height, canvas });
+  paintBiomeTexture(ctx, world, width / world.width, quality);
+  perWorld.set(cacheKey, canvas);
   return canvas;
 }
 
-function paintBiomeTexture(ctx, world, cell) {
+function paintBiomeTexture(ctx, world, cell, quality) {
+  const density = quality.textureDensity;
   ctx.save();
   ctx.lineCap = "round";
   for (let y = 0; y < world.height; y++) {
@@ -234,7 +241,7 @@ function paintBiomeTexture(ctx, world, cell) {
       const r1 = hash2(x, y, 11);
       const r2 = hash2(x, y, 23);
       const r3 = hash2(x, y, 37);
-      if (biome === "grass" && r1 < 0.75) {
+      if (biome === "grass" && r1 < 0.7 * density5 * density) {
         // Two or three blades leaning with an imaginary breeze.
         ctx.strokeStyle = `rgba(46,94,52,${0.25 + r2 * 0.2})`;
         ctx.lineWidth = Math.max(1, cell * 0.07);
@@ -246,19 +253,19 @@ function paintBiomeTexture(ctx, world, cell) {
           ctx.quadraticCurveTo(bx + cell * 0.06, by - cell * 0.22, bx + cell * 0.16, by - cell * 0.3);
           ctx.stroke();
         }
-      } else if (biome === "beach" && r1 < 0.6) {
+      } else if (biome === "beach" && r1 < 0.6 * density) {
         ctx.fillStyle = `rgba(190,155,95,${0.3 + r2 * 0.25})`;
         ctx.beginPath();
         ctx.arc(cx + (r2 - 0.5) * cell * 0.7, cy + (r3 - 0.5) * cell * 0.7, cell * 0.06, 0, Math.PI * 2);
         ctx.fill();
-      } else if (biome === "desert" && r1 < 0.7) {
+      } else if (biome === "desert" && r1 < 0.7 * density) {
         // A dune crest arc.
         ctx.strokeStyle = `rgba(176,124,54,${0.35 + r2 * 0.2})`;
         ctx.lineWidth = Math.max(1, cell * 0.08);
         ctx.beginPath();
         ctx.arc(cx, cy + cell * 0.35, cell * (0.32 + r2 * 0.2), Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
-      } else if (biome === "rock" && r1 < 0.65) {
+      } else if (biome === "rock" && r1 < 0.6 * density5) {
         // A short crack.
         ctx.strokeStyle = `rgba(52,46,44,${0.3 + r2 * 0.2})`;
         ctx.lineWidth = Math.max(1, cell * 0.06);
@@ -267,21 +274,21 @@ function paintBiomeTexture(ctx, world, cell) {
         ctx.lineTo(cx, cy + (r3 - 0.5) * cell * 0.4);
         ctx.lineTo(cx + cell * 0.28, cy + (r1 - 0.5) * cell * 0.4);
         ctx.stroke();
-      } else if (biome === "snow" && r1 < 0.5) {
+      } else if (biome === "snow" && r1 < 0.5 * density) {
         ctx.fillStyle = `rgba(255,255,255,${0.55 + r2 * 0.4})`;
         const sx = cx + (r2 - 0.5) * cell * 0.7;
         const sy = cy + (r3 - 0.5) * cell * 0.7;
         ctx.beginPath();
         ctx.arc(sx, sy, cell * 0.07, 0, Math.PI * 2);
         ctx.fill();
-      } else if (biome === "swamp" && r1 < 0.55) {
+      } else if (biome === "swamp" && r1 < 0.5 * density5) {
         // Lily pad with a notch.
         ctx.fillStyle = `rgba(74,124,79,${0.55 + r2 * 0.3})`;
         ctx.beginPath();
         ctx.arc(cx + (r2 - 0.5) * cell * 0.5, cy + (r3 - 0.5) * cell * 0.5, cell * 0.2, 0.5, Math.PI * 2 - 0.5);
         ctx.lineTo(cx, cy);
         ctx.fill();
-      } else if (biome === "forest" && r1 < 0.4) {
+      } else if (biome === "forest" && r1 < 0.4 * density) {
         // Undergrowth shadow between the trees.
         ctx.fillStyle = `rgba(24,52,32,${0.16 + r2 * 0.14})`;
         ctx.beginPath();
@@ -295,7 +302,7 @@ function paintBiomeTexture(ctx, world, cell) {
 
 // --- frame -----------------------------------------------------------------
 
-export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
+export function drawWorld(ctx, world, { hour = 10, tick = 0, quality = QUALITY_LEVELS.high } = {}) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
   const cell = W / world.width;
@@ -356,7 +363,7 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
   halo.addColorStop(1, "rgba(255,217,61,0)");
   ctx.fillStyle = halo;
   ctx.fillRect(bodyX - 160, bodyY - 160, 320, 320);
-  if (isDay) {
+  if (isDay && quality.sunRays) {
     // Slowly turning light rays, barely there.
     ctx.translate(bodyX, bodyY);
     ctx.rotate(seconds * 0.02);
@@ -387,7 +394,7 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
   ctx.restore();
 
   // The painted island.
-  ctx.drawImage(terrainLayer(world, W, Math.round(mapH)), 0, mapTop);
+  ctx.drawImage(terrainLayer(world, W, Math.round(mapH), quality), 0, mapTop);
 
   // Animated water: drifting sparkles and breathing shore foam.
   ctx.save();
@@ -397,7 +404,7 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
       const biome = world.cells[i];
       if (!BIOMES[biome].land) {
         const sparkle = hash2(x, y, 71);
-        if (sparkle < 0.16) {
+        if (sparkle < 0.16 * quality.sparkleDensity) {
           const twinkle = Math.max(0, Math.sin(seconds * 1.6 + sparkle * 40));
           ctx.fillStyle = `rgba(255,255,255,${(twinkle * 0.4).toFixed(3)})`;
           const sx = (x + hash2(x, y, 73)) * cell;
@@ -441,10 +448,16 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
     const cx = (tree.x + 0.5) * cell + sway;
     const baseY = mapTop + (tree.y + 0.72) * cell;
     const r = cell * 0.52 * tree.size;
+    ctx.save();
+    if (quality.softShadows) {
+      ctx.shadowColor = "rgba(30,45,28,0.45)";
+      ctx.shadowBlur = r * 0.55;
+    }
     ctx.fillStyle = "rgba(30,45,28,0.25)";
     ctx.beginPath();
     ctx.ellipse(cx + r * 0.25, baseY + 2, r * 0.85, r * 0.3, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
     ctx.strokeStyle = "#6b4a2f";
     ctx.lineWidth = Math.max(1.4, cell * 0.11 * tree.size);
     ctx.lineCap = "round";
@@ -459,7 +472,10 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
       [-0.32, -0.12, 0.74, 0.02],
       [0.3, -0.18, 0.68, 0.1],
       [-0.08, -0.42, 0.55, 0.22],
-    ];
+      [0.42, 0.08, 0.5, 0.16],
+      [-0.48, 0.14, 0.46, -0.02],
+      [0.05, -0.62, 0.4, 0.3],
+    ].slice(0, quality.treeLayers);
     for (const [dx, dy, scale, lift] of layers) {
       const c = forestRgb.map((v) => (lift >= 0 ? v + (255 - v) * lift : v * (1 + lift)));
       ctx.fillStyle = rgbString(c, 0.96);
@@ -490,7 +506,7 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
   if (sky.dark > 0.25) {
     ctx.save();
     world.trees.forEach((tree, i) => {
-      if (i % 6 !== 0) return;
+      if (i % quality.fireflyEvery !== 0) return;
       const blink = Math.max(0, Math.sin(seconds * 1.8 + tree.phase * 3));
       ctx.globalAlpha = blink * Math.min(1, sky.dark * 1.8);
       ctx.fillStyle = "#ffe66d";
@@ -515,7 +531,7 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
     ctx.strokeStyle = `rgba(40,55,70,${0.55 - sky.dark})`;
     ctx.lineWidth = 1.8;
     ctx.lineCap = "round";
-    for (let b = 0; b < 5; b++) {
+    for (let b = 0; b < quality.birds; b++) {
       const speed = 0.012 + b * 0.0016;
       const bx = (((seconds * speed + b * 0.17) % 1.3) - 0.15) * W;
       const by = H * (0.1 + b * 0.035) + Math.sin(seconds * 0.9 + b * 2) * 7;
@@ -534,7 +550,7 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
     const cx = (((cloud.x + seconds * cloud.speed) % 1.25) - 0.12) * W;
     const cy = cloud.y * H;
     const r = 30 * cloud.scale;
-    for (const [dx, dy, scale] of [[0, 0, 1], [-0.95, 0.2, 0.72], [0.95, 0.16, 0.78], [0.2, -0.38, 0.82]]) {
+    for (const [dx, dy, scale] of [[0, 0, 1], [-0.95, 0.2, 0.72], [0.95, 0.16, 0.78], [0.2, -0.38, 0.82], [-0.45, -0.3, 0.6], [0.62, -0.28, 0.58], [0, 0.28, 0.85]].slice(0, quality.cloudPuffs)) {
       const px = cx + dx * r;
       const py = cy + dy * r;
       const puff = ctx.createRadialGradient(px, py - r * 0.18 * scale, 2, px, py, r * scale);
@@ -555,7 +571,7 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
     ctx.lineWidth = 1.2;
     ctx.lineCap = "round";
     ctx.beginPath();
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < quality.rainDrops; i++) {
       const rx = ((i * 137.5) % W) + Math.sin(i) * 8;
       const ry = (i * 89.3 + seconds * 640) % H;
       ctx.moveTo(rx, ry);
@@ -571,6 +587,41 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
   vignette.addColorStop(1, "rgba(24,36,24,0.2)");
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, W, H);
+
+  // Film grain (ultra only): a tiny deterministic noise tile, re-offset
+  // every frame so it shimmers like real grain instead of dirt.
+  if (quality.filmGrain) {
+    ctx.save();
+    ctx.globalAlpha = 0.05;
+    const pattern = ctx.createPattern(grainTile(), "repeat");
+    const shift = Math.floor(seconds * 24) % 128;
+    ctx.translate(-shift, -((shift * 7) % 128));
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, W + 128, H + 128);
+    ctx.restore();
+  }
+}
+
+let grainCanvas = null;
+function grainTile() {
+  if (grainCanvas) return grainCanvas;
+  grainCanvas = document.createElement("canvas");
+  grainCanvas.width = 128;
+  grainCanvas.height = 128;
+  const gtx = grainCanvas.getContext("2d");
+  const image = gtx.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) {
+    for (let x = 0; x < 128; x++) {
+      const v = Math.floor(hash2(x, y, 131) * 255);
+      const o = (y * 128 + x) * 4;
+      image.data[o] = v;
+      image.data[o + 1] = v;
+      image.data[o + 2] = v;
+      image.data[o + 3] = 255;
+    }
+  }
+  gtx.putImageData(image, 0, 0);
+  return grainCanvas;
 }
 
 function drawCreature(ctx, species, cx, cy, unit, facingRight) {

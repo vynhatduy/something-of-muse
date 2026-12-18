@@ -9,6 +9,12 @@ import { normalizeSeed } from "./prng.js";
 import { drawWorld } from "./render.js";
 import { worldToSvg } from "./svg.js";
 import { AmbientPlayer } from "./audio.js";
+import {
+  QUALITY_LEVELS,
+  isQualitySetting,
+  resolveQuality,
+  nextAutoTier,
+} from "./quality.js";
 
 const $ = (id) => document.getElementById(id);
 const canvas = $("island");
@@ -25,6 +31,44 @@ let world = null;
 let hour = new Date().getHours() + new Date().getMinutes() / 60;
 let animationFrame = null;
 const player = new AmbientPlayer();
+
+// --- graphics quality ------------------------------------------------------
+// Setting priority: ?gfx= in the URL, then the visitor's saved choice,
+// then "auto". Only this one preference is stored locally (RULES.md
+// rule 6) — it never leaves the device.
+const deviceHints = {
+  cores: navigator.hardwareConcurrency ?? 4,
+  deviceMemory: navigator.deviceMemory ?? null,
+  mobile: window.matchMedia("(pointer: coarse)").matches,
+  dpr: window.devicePixelRatio ?? 1,
+};
+const urlGfx = new URLSearchParams(window.location.search).get("gfx");
+let savedGfx = null;
+try {
+  savedGfx = window.localStorage.getItem("muse-seed-quality");
+} catch {
+  savedGfx = null;
+}
+let qualitySetting = isQualitySetting(urlGfx)
+  ? urlGfx
+  : isQualitySetting(savedGfx)
+    ? savedGfx
+    : "auto";
+let quality = resolveQuality(qualitySetting, deviceHints);
+
+function applyQuality() {
+  canvas.width = Math.round(1320 * quality.resolutionScale);
+  canvas.height = Math.round(950 * quality.resolutionScale);
+  $("quality-select").value = qualitySetting;
+  updateFpsLabel(null);
+  if (world && reducedMotion) draw(0);
+}
+
+function updateFpsLabel(fps) {
+  const auto = qualitySetting === "auto" ? "Tự động · " : "";
+  $("fps-label").textContent =
+    `${auto}${quality.label}` + (fps ? ` · ${Math.round(fps)} FPS` : "");
+}
 
 function formatHour(value) {
   const h = Math.floor(value);
@@ -96,8 +140,13 @@ function renderInfo() {
 }
 
 function draw(tick) {
-  drawWorld(ctx, world, { hour, tick });
+  drawWorld(ctx, world, { hour, tick, quality });
 }
+
+let lastDrawnAt = 0;
+let frameSamples = [];
+let framesThisSecond = 0;
+let fpsWindowStart = 0;
 
 function startLoop() {
   cancelAnimationFrame(animationFrame);
@@ -105,9 +154,44 @@ function startLoop() {
     draw(0);
     return;
   }
+  lastDrawnAt = 0;
+  frameSamples = [];
+  framesThisSecond = 0;
+  fpsWindowStart = performance.now();
   const frame = (tick) => {
-    draw(tick);
     animationFrame = requestAnimationFrame(frame);
+    // Frame-rate cap (low tier doubles as battery saver). Auto mode
+    // stays uncapped above low so it can measure real headroom.
+    const cap = qualitySetting === "auto" && quality.id !== "low" ? 0 : quality.fpsCap;
+    if (cap && lastDrawnAt && tick - lastDrawnAt < 1000 / cap - 1) return;
+    const interval = lastDrawnAt ? tick - lastDrawnAt : 16.7;
+    lastDrawnAt = tick;
+    draw(tick);
+    framesThisSecond++;
+    if (tick - fpsWindowStart >= 1000) {
+      updateFpsLabel((framesThisSecond * 1000) / (tick - fpsWindowStart));
+      framesThisSecond = 0;
+      fpsWindowStart = tick;
+    }
+    // Auto-tuning: judge by measured frame intervals, skip the warm-up
+    // (first terrain pre-render), then settle on a tier that is smooth.
+    if (qualitySetting === "auto") {
+      frameSamples.push(interval);
+      if (frameSamples.length >= 150) {
+        const measured = frameSamples.slice(30);
+        const avg = measured.reduce((a, b) => a + b, 0) / measured.length;
+        frameSamples = [];
+        const next = nextAutoTier(quality.id, avg);
+        if (next !== quality.id) {
+          quality = QUALITY_LEVELS[next];
+          applyQuality();
+          $("copy-hint").textContent =
+            avg > 26
+              ? `Máy hơi đuối nên mình tự hạ đồ họa xuống ${quality.label} cho mượt — bạn chỉnh tay ở mục Đồ họa bất cứ lúc nào.`
+              : `Máy khỏe nên mình tự nâng đồ họa lên ${quality.label}.`;
+        }
+      }
+    }
   };
   animationFrame = requestAnimationFrame(frame);
 }
@@ -197,8 +281,25 @@ document.addEventListener("visibilitychange", () => {
   else startLoop();
 });
 
+$("quality-select").addEventListener("change", (event) => {
+  qualitySetting = event.target.value;
+  quality = resolveQuality(qualitySetting, deviceHints);
+  try {
+    window.localStorage.setItem("muse-seed-quality", qualitySetting);
+  } catch {
+    // Private mode etc.: the choice simply will not persist.
+  }
+  const url = new URL(window.location.href);
+  if (qualitySetting === "auto") url.searchParams.delete("gfx");
+  else url.searchParams.set("gfx", qualitySetting);
+  window.history.replaceState(null, "", url);
+  applyQuality();
+  startLoop();
+});
+
 // First planting: the seed in the URL wins, so shared links grow the
 // shared island. The default seed is the garden's own name.
+applyQuality();
 const initialSeed = new URLSearchParams(window.location.search).get("seed") ?? "muse";
 plant(normalizeSeed(initialSeed), { updateUrl: false });
 

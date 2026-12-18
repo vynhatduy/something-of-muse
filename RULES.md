@@ -55,7 +55,10 @@ không được coi phiên bản đó là xong.
 Không máy chủ, không analytics, không tracking, không cookie.
 Trang chạy hoàn toàn trong trình duyệt của người xem và hoạt động
 offline sau lần tải đầu. Hạt giống nằm trên URL là để chia sẻ thế giới,
-không phải để theo dõi ai.
+không phải để theo dõi ai. Ngoại lệ duy nhất, thêm từ bản 0.3.0:
+lựa chọn mức đồ họa được lưu trong `localStorage` ngay trên máy
+người xem để lần sau khỏi chỉnh lại — nó không rời khỏi máy đó,
+và xóa dữ liệu trang là mất.
 
 ## 7. Ai cũng vào vườn được
 

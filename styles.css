@@ -134,6 +134,16 @@ canvas#island {
 }
 
 .stage-controls label { color: var(--muted); }
+.stage-controls select {
+  font: inherit;
+  padding: 0.5rem 0.8rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent);
+  background: var(--card);
+  color: var(--accent);
+  cursor: pointer;
+}
+.fps { color: var(--muted); font-size: 0.9rem; min-width: 9.5em; }
 .stage-controls input[type="range"] { flex: 1 1 180px; accent-color: var(--accent); }
 .stage-controls button { padding: 0.5rem 0.95rem; font-size: 0.95rem; }
 
