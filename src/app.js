@@ -69,6 +69,22 @@ function applyQuality() {
   if (world && reducedMotion) draw(0);
 }
 
+function updatePopulationLabels() {
+  if (!ecosystem) return;
+  document.querySelectorAll("[data-population]").forEach((el) => {
+    const key = el.dataset.population;
+    if (key === "predators") {
+      const n = ecosystem.predators.filter((p) => p.state !== "dead").length;
+      el.textContent = `thú săn mồi của đảo · ${n} cá thể đang sống`;
+    } else {
+      const index = Number(key.split("-")[1]);
+      const n = ecosystem.prey.filter((p) => p.speciesIndex === index && p.state !== "dead").length;
+      const species = world.species[index];
+      el.textContent = `sống ở ${species.habitatLabel.toLowerCase()} · ${n} cá thể đang sống`;
+    }
+  });
+}
+
 function updateFpsLabel(fps) {
   const auto = qualitySetting === "auto" ? "Tự động · " : "";
   $("fps-label").textContent =
@@ -129,10 +145,11 @@ function renderInfo() {
     title.textContent = predator.name;
     const habitat = document.createElement("p");
     habitat.className = "habitat";
-    habitat.textContent = "thú săn mồi của đảo · 1 cá thể";
+    habitat.textContent = "thú săn mồi của đảo";
+    habitat.dataset.population = "predators";
     const trait = document.createElement("p");
     trait.textContent =
-      "Loài này rình bắt cư dân khi đói, no rồi thì ngủ một giấc dài. Con mồi bị bắt sẽ hóa thành sao và tái sinh ở nhà — đảo này không ai chết thật.";
+      "Loài này rình bắt cư dân khi đói, no rồi thì ngủ một giấc dài. Con mồi bị bắt sẽ chết thật; con mồi càng nhiều, thế hệ săn mồi sau càng đông.";
     const diet = document.createElement("p");
     diet.textContent = "Thức ăn: cư dân chậm chân. Cư dân thì ăn quả mọng từ các bụi quả trên đảo.";
     card.append(title, habitat, trait, diet);
@@ -140,7 +157,7 @@ function renderInfo() {
   });
   $("species-grid").replaceChildren(
     ...predatorCards,
-    ...world.species.map((species) => {
+    ...world.species.map((species, index) => {
       const card = document.createElement("article");
       card.className = "species";
       card.style.setProperty("--species-color", `hsl(${species.hue} 62% 52%)`);
@@ -148,7 +165,8 @@ function renderInfo() {
       title.textContent = species.name;
       const habitat = document.createElement("p");
       habitat.className = "habitat";
-      habitat.textContent = `sống ở ${species.habitatLabel.toLowerCase()} · ${species.members.length} cá thể được nhìn thấy`;
+      habitat.textContent = `sống ở ${species.habitatLabel.toLowerCase()}`;
+      habitat.dataset.population = `species-${index}`;
       const trait = document.createElement("p");
       trait.textContent = `Loài này ${species.trait}.`;
       const diet = document.createElement("p");
@@ -316,6 +334,7 @@ function startLoop() {
     framesThisSecond++;
     if (tick - fpsWindowStart >= 1000) {
       updateFpsLabel((framesThisSecond * 1000) / (tick - fpsWindowStart));
+      updatePopulationLabels();
       framesThisSecond = 0;
       fpsWindowStart = tick;
     }

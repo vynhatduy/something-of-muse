@@ -584,16 +584,22 @@ export function drawWorld(
   // without one they wander their home cells as before.
   if (ecosystem) {
     for (const animal of ecosystem.prey) {
-      if (animal.state === "gone") continue;
       const species = world.species[animal.speciesIndex];
-      const hop = animal.state === "flee"
+      const dead = animal.state === "dead";
+      const hop = dead ? 0 : animal.state === "flee"
         ? Math.abs(Math.sin(seconds * 11 + animal.homeX)) * -cell * 0.16
         : Math.abs(Math.sin(seconds * 3 + animal.homeX)) * -2;
+      // Juveniles are visibly smaller; corpses fade out grey.
+      const growth = Math.min(1, 0.45 + (animal.age / 90) * 0.55);
+      ctx.save();
+      if (dead) ctx.globalAlpha = Math.max(0, Math.min(0.55, animal.deadIn / 5));
       drawCreature(
         ctx, species,
         animal.x * cell, mapTop + animal.y * cell + hop,
-        cell * 1.18 * species.size, animal.facingRight,
+        cell * 1.18 * species.size * growth, animal.facingRight,
       );
+      ctx.restore();
+      if (dead) continue;
       if (animal.state === "eat" || animal.sparkle > 0.3) {
         ctx.fillStyle = "rgba(255,120,150,0.9)";
         ctx.font = `${Math.round(cell * 0.55)}px serif`;
@@ -611,7 +617,11 @@ export function drawWorld(
       }
     }
     for (const predator of ecosystem.predators) {
-      drawPredator(ctx, predator, predator.x * cell, mapTop + predator.y * cell, cell * 1.55, seconds);
+      const growth = Math.min(1, 0.5 + (predator.age / 180) * 0.5);
+      ctx.save();
+      if (predator.state === "dead") ctx.globalAlpha = Math.max(0, Math.min(0.55, predator.deadIn / 5));
+      drawPredator(ctx, predator, predator.x * cell, mapTop + predator.y * cell, cell * 1.55 * growth, seconds);
+      ctx.restore();
     }
   } else {
     for (const species of world.species) {

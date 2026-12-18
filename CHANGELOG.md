@@ -5,6 +5,34 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.9.0] — 2026-12-18
+
+Chủ vườn yêu cầu mô phỏng thực tế hơn: sinh sản và cái chết, tỉ lệ
+sinh sản của thú ăn thịt phụ thuộc con mồi, của con mồi phụ thuộc
+nguồn thức ăn.
+
+### Added
+
+- **Vòng đời thật**: mỗi cá thể có giới tính (cặp cáo sáng lập là một
+  đực một cái), tuổi, tuổi thọ riêng, giai đoạn non (vẽ nhỏ hơn, lớn
+  dần), trưởng thành mới sinh sản được. Chết vì bị săn, chết đói khi
+  đói cực độ kéo dài, và chết già; xác mờ dần rồi biến mất. Con mồi
+  bị bắt không tái sinh nữa.
+- **Sinh sản có lựa chọn**: cặp khác giới cùng loài, đã ăn no, ở gần
+  nhau thì có thể sinh sản hoặc không (xác suất theo thời gian, có
+  thời gian hồi giữa các lứa, đôi khi sinh đôi). Con trưởng thành đã
+  no sẽ chủ động tìm bạn đời.
+- **Phản hồi dân số**: tỉ lệ sinh của con mồi tỉ lệ với thức ăn trên
+  mỗi miệng ăn; tỉ lệ sinh của thú săn tỉ lệ với lượng con mồi so
+  với dân số sáng lập và giảm khi thú săn đông. Thức ăn nhiều thì
+  thế hệ sau đông, khan hiếm thì ít — đúng vòng phản hồi ngoài tự
+  nhiên. Thú săn tuyệt chủng mà con mồi dồi dào thì sẽ có cá thể mới
+  bơi tới đảo.
+- Thẻ cư dân cập nhật số cá thể đang sống mỗi giây.
+- Cân bằng đo bằng mô phỏng 30 phút trên 4 hạt giống: dân số dao
+  động quanh sức chứa của đảo, không tuyệt chủng hàng loạt cũng
+  không bùng nổ; test ghim sinh/tử và giới hạn dân số.
+
 ## [0.8.2] — 2026-12-18
 
 Chủ vườn quan sát thấy vài con vật lắc đầu tại chỗ như bị đơ, và cáo

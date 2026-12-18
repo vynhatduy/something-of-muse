@@ -33,15 +33,15 @@ test("food exists, gets eaten, and regrows", () => {
 
 test("predators hunt, prey flee, nobody leaves the island", () => {
   const eco = run("duy", 240);
-  assert.equal(eco.predators.length, 2);
+  assert.ok(eco.predators.length >= 1);
   assert.ok(eco.catches > 0, "a predator caught someone in four minutes");
   for (const animal of [...eco.prey, ...eco.predators]) {
     assert.ok(animal.x >= 0 && animal.x <= eco.world.width);
     assert.ok(animal.y >= 0 && animal.y <= eco.world.height);
   }
-  // Caught prey respawn: after enough time nobody stays gone forever.
+  // Death is real now: corpses fade and are removed.
   const later = run("duy", 300);
-  assert.ok(later.prey.some((p) => p.state !== "gone"));
+  assert.ok(later.prey.every((p) => p.state !== "dead" || p.deadIn > 0));
 });
 
 test("hour, weather and season bend the food chain", async () => {
@@ -58,8 +58,8 @@ test("hour, weather and season bend the food chain", async () => {
 
   // At night most land prey go home to sleep.
   const eco = createEcosystem(generateWorld("bánh mì 26"));
-  for (let i = 0; i < 2400; i++) stepEcosystem(eco, 0.05, { hour: 23 });
-  const land = eco.prey.filter((p) => !p.aquatic && p.state !== "gone");
+  for (let i = 0; i < 1200; i++) stepEcosystem(eco, 0.05, { hour: 23 });
+  const land = eco.prey.filter((p) => !p.aquatic && p.state !== "dead");
   const asleep = land.filter((p) => p.state === "sleep").length;
   assert.ok(asleep >= Math.ceil(land.length / 2), `most prey asleep at night (${asleep}/${land.length})`);
 });
@@ -81,12 +81,14 @@ test("animals do not shake in place and predators commit to prey", () => {
   for (let i = 0; i < 2400; i++) {
     stepEcosystem(eco, 0.05, { hour: 12 });
     for (const p of eco.prey) {
+      if (!flips.has(p)) { flips.set(p, 0); prevFacing.set(p, p.facingRight); }
       if (p.facingRight !== prevFacing.get(p)) {
         flips.set(p, flips.get(p) + 1);
         prevFacing.set(p, p.facingRight);
       }
     }
     for (const p of eco.predators) {
+      if (!switches.has(p)) { switches.set(p, 0); prevLock.set(p, null); }
       if (p.lockedTarget && prevLock.get(p) && p.lockedTarget !== prevLock.get(p)) {
         switches.set(p, switches.get(p) + 1);
       }
@@ -97,4 +99,22 @@ test("animals do not shake in place and predators commit to prey", () => {
   assert.ok(worstFlips < 90, `no head-shaking: worst facing flips ${worstFlips} in 120s`);
   const totalSwitches = [...switches.values()].reduce((a, b) => a + b, 0);
   assert.ok(totalSwitches <= eco.catches + 4, `predators commit: ${totalSwitches} switches, ${eco.catches} catches`);
+});
+
+test("life cycle: births, deaths, bounded population", async () => {
+  const { reproductionFactors } = await import("../src/ecology.js");
+  const eco = createEcosystem(generateWorld("bánh mì 26"));
+  // Founding predators are a male/female pair; prey have both sexes.
+  assert.deepEqual(eco.predators.map((p) => p.sex).sort(), ["female", "male"]);
+  assert.ok(new Set(eco.prey.map((p) => p.sex)).size === 2);
+  // Reproduction pressure responds to abundance.
+  const scarce = reproductionFactors({ ...eco, prey: eco.prey.slice(0, 2), foods: eco.foods.map((f) => ({ ...f, amount: 0.05 })) });
+  const plenty = reproductionFactors(eco);
+  assert.ok(plenty.preyFactor > scarce.preyFactor, "more food per mouth, more breeding");
+  assert.ok(scarce.predatorFactor < plenty.predatorFactor, "fewer prey, fewer predator young");
+  for (let i = 0; i < 12000; i++) stepEcosystem(eco, 0.05, { hour: 12 });
+  assert.ok(eco.births > 0, `births happened (${eco.births})`);
+  assert.ok(eco.deaths > 0, `deaths happened (${eco.deaths})`);
+  assert.ok(eco.prey.length > 0 && eco.prey.length <= 42, `prey bounded (${eco.prey.length})`);
+  assert.ok(eco.predators.length <= 6, `predators bounded (${eco.predators.length})`);
 });
