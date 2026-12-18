@@ -599,6 +599,11 @@ export function drawWorld(
         ctx.font = `${Math.round(cell * 0.55)}px serif`;
         ctx.fillText("♥", animal.x * cell + cell * 0.3, mapTop + animal.y * cell - cell * 0.7);
       }
+      if (animal.state === "sleep") {
+        ctx.fillStyle = "rgba(160,180,230,0.95)";
+        ctx.font = `bold ${Math.round(cell * 0.6)}px serif`;
+        ctx.fillText("z", animal.x * cell + cell * 0.3, mapTop + animal.y * cell - cell * 0.7 - Math.sin(seconds * 2 + animal.homeX) * 2);
+      }
       if (animal.state === "flee") {
         ctx.fillStyle = "rgba(255,255,255,0.92)";
         ctx.font = `bold ${Math.round(cell * 0.6)}px serif`;

@@ -43,3 +43,23 @@ test("predators hunt, prey flee, nobody leaves the island", () => {
   const later = run("duy", 300);
   assert.ok(later.prey.some((p) => p.state !== "gone"));
 });
+
+test("hour, weather and season bend the food chain", async () => {
+  const { environmentFactors } = await import("../src/ecology.js");
+  const noon = environmentFactors(12, "nắng trong", "mùa hạ");
+  const night = environmentFactors(23, "nắng trong", "mùa hạ");
+  const rain = environmentFactors(12, "mưa rào", "mùa xuân");
+  const winter = environmentFactors(12, "nắng trong", "mùa đông");
+  assert.ok(night.isNight && night.predatorDrive > noon.predatorDrive);
+  assert.ok(night.preyActivity < noon.preyActivity);
+  assert.ok(rain.regrowFactor > noon.regrowFactor * 2, "rain feeds the bushes");
+  assert.ok(rain.predatorDrive < noon.predatorDrive, "predators shelter from rain");
+  assert.ok(winter.regrowFactor < noon.regrowFactor && winter.foodCap < 1, "winter is scarce");
+
+  // At night most land prey go home to sleep.
+  const eco = createEcosystem(generateWorld("bánh mì 26"));
+  for (let i = 0; i < 2400; i++) stepEcosystem(eco, 0.05, { hour: 23 });
+  const land = eco.prey.filter((p) => !p.aquatic && p.state !== "gone");
+  const asleep = land.filter((p) => p.state === "sleep").length;
+  assert.ok(asleep >= Math.ceil(land.length / 2), `most prey asleep at night (${asleep}/${land.length})`);
+});

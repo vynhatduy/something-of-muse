@@ -5,6 +5,25 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.7.0] — 2026-12-18
+
+Chủ vườn đồng ý đào sâu mô phỏng: hành vi theo ngày–đêm và thời tiết.
+
+### Added
+
+- **Nhịp ngày–đêm**: đêm xuống cư dân trên cạn về nhà ngủ (chữ "z"
+  bay lên, đói chậm lại), chạng vạng là giờ ăn mạnh nhất, còn thú
+  săn mồi hoạt động dữ hơn ban đêm — đói nhanh hơn, ngưỡng đi săn
+  thấp hơn, chạy nhanh hơn. Kéo thanh giờ về 23h là thấy đảo đổi
+  nhịp sống hẳn.
+- **Thời tiết**: mưa rào làm bụi quả mọc lại nhanh gấp ba nhưng cư
+  dân trú mưa ở nhà và thú săn cũng ngại săn; nắng trong mọi thứ
+  bình thường.
+- **Mùa**: xuân và thu quả mọc nhanh, hạ vừa, đông khan hiếm (bụi
+  quả không đầy quá nửa) — đảo mùa đông sẽ thấy cư dân vất vả hơn.
+- Hệ số môi trường là hàm thuần `environmentFactors(hour, weather,
+  season)` có test, gồm cả kiểm chứng đa số cư dân ngủ lúc 23h.
+
 ## [0.6.1] — 2026-12-18
 
 ### Fixed

@@ -165,7 +165,7 @@ let view = identityView();
 
 function draw(tick) {
   if (ecosystem && tick && lastEcoTick) {
-    stepEcosystem(ecosystem, Math.min((tick - lastEcoTick) / 1000, 0.05));
+    stepEcosystem(ecosystem, Math.min((tick - lastEcoTick) / 1000, 0.05), { hour, weather: world.weather, season: world.season });
   }
   lastEcoTick = tick;
   drawWorld(ctx, world, { hour, tick, quality, view, ecosystem });

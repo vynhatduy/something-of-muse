@@ -134,13 +134,48 @@ function keepInHabitat(eco, agent, aquatic) {
   agent.y = Math.min(eco.world.height - 0.4, Math.max(0.4, agent.y));
 }
 
-export function stepEcosystem(eco, dt) {
+/**
+ * How hour, weather and season bend the food chain (v0.7.0).
+ * Pure and exported for tests: night wakes predators and sends prey
+ * home to sleep, rain feeds the bushes but shelters everyone, winter
+ * makes food scarce, spring and autumn make it plentiful.
+ */
+export function environmentFactors(hour = 12, weather = "", season = "") {
+  const h = ((hour % 24) + 24) % 24;
+  const isNight = h < 5.5 || h >= 19.5;
+  const isTwilight = !isNight && (h < 7.5 || h >= 17);
+  const raining = weather === "mưa rào";
+  const seasonRegrow =
+    season === "mùa xuân" ? 1.6 :
+    season === "mùa thu" ? 1.4 :
+    season === "mùa hạ" ? 1.1 :
+    season === "mùa đông" ? 0.35 : 1;
+  return {
+    isNight,
+    isTwilight,
+    raining,
+    regrowFactor: seasonRegrow * (raining ? 3 : 1),
+    foodCap: season === "mùa đông" ? 0.55 : 1,
+    predatorDrive: (isNight ? 1.5 : isTwilight ? 1.25 : 0.8) * (raining ? 0.6 : 1),
+    preyActivity: isNight ? 0.25 : isTwilight ? 1.2 : 1,
+  };
+}
+
+export function stepEcosystem(eco, dt, env = {}) {
   dt = Math.min(dt, 0.05);
   eco.time += dt;
   const { world, foods, prey, predators, rng } = eco;
+  const factors = environmentFactors(
+    env.hour ?? 12,
+    env.weather ?? world.weather,
+    env.season ?? world.season,
+  );
+  eco.factors = factors;
 
   for (const food of foods) {
-    food.amount = Math.min(1, food.amount + dt * 0.012);
+    if (food.amount < factors.foodCap) {
+      food.amount = Math.min(factors.foodCap, food.amount + dt * 0.012 * factors.regrowFactor);
+    }
   }
 
   for (const animal of prey) {
@@ -156,7 +191,7 @@ export function stepEcosystem(eco, dt) {
       continue;
     }
     animal.sparkle = Math.max(0, animal.sparkle - dt);
-    animal.hunger = Math.min(1, animal.hunger + dt * 0.008);
+    animal.hunger = Math.min(1, animal.hunger + dt * 0.008 * (factors.isNight ? 0.45 : factors.isTwilight ? 1.25 : 1));
 
     // Flee the nearest awake predator within sight (land prey only).
     let threat = null;
@@ -177,6 +212,30 @@ export function stepEcosystem(eco, dt) {
       const awayY = animal.y + (animal.y - threat.y) * 2;
       steer(animal, awayX, awayY, 3.65, dt);
       keepInHabitat(eco, animal, animal.aquatic);
+      continue;
+    }
+
+    // Night: go home and sleep (unless starving). Rain: shelter at
+    // home. Twilight is prime grazing time.
+    const homeDistNow = Math.hypot(animal.homeX - animal.x, animal.homeY - animal.y);
+    if (!animal.aquatic && factors.isNight && animal.hunger < 0.85) {
+      if (homeDistNow > 0.7) {
+        animal.state = "seek";
+        steer(animal, animal.homeX, animal.homeY, 1.5, dt);
+        keepInHabitat(eco, animal, animal.aquatic);
+      } else {
+        animal.state = "sleep";
+      }
+      continue;
+    }
+    if (!animal.aquatic && factors.raining && animal.hunger < 0.75) {
+      if (homeDistNow > 0.7) {
+        animal.state = "seek";
+        steer(animal, animal.homeX, animal.homeY, 1.3, dt);
+        keepInHabitat(eco, animal, animal.aquatic);
+      } else {
+        animal.state = "shelter";
+      }
       continue;
     }
 
@@ -219,7 +278,7 @@ export function stepEcosystem(eco, dt) {
     const homeDist = Math.hypot(animal.homeX - animal.x, animal.homeY - animal.y);
     const tx = homeDist > 6 ? animal.homeX : animal.x + Math.cos(animal.wanderAngle) * 3;
     const ty = homeDist > 6 ? animal.homeY : animal.y + Math.sin(animal.wanderAngle) * 3;
-    steer(animal, tx, ty, 0.85, dt);
+    steer(animal, tx, ty, 0.85 * factors.preyActivity, dt);
     keepInHabitat(eco, animal, animal.aquatic);
   }
 
@@ -232,9 +291,9 @@ export function stepEcosystem(eco, dt) {
       }
       continue;
     }
-    predator.hunger = Math.min(1, predator.hunger + dt * 0.006);
+    predator.hunger = Math.min(1, predator.hunger + dt * 0.006 * factors.predatorDrive);
 
-    if (predator.hunger > 0.65) {
+    if (predator.hunger > 0.65 / factors.predatorDrive) {
       let target = null;
       let targetDist = Infinity;
       for (const animal of prey) {
@@ -247,7 +306,7 @@ export function stepEcosystem(eco, dt) {
       }
       if (target) {
         predator.state = "hunt";
-        steer(predator, target.x, target.y, 2.95, dt);
+        steer(predator, target.x, target.y, 2.95 * (factors.isNight ? 1.12 : factors.raining ? 0.85 : 1), dt);
         keepInHabitat(eco, predator, false);
         if (targetDist < 0.8) {
           // Caught: stars, a nap, and the prey respawns at home.
