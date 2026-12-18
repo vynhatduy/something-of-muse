@@ -519,8 +519,8 @@ export function drawWorld(
       if (food.amount < 0.04) continue;
       const fx = food.x * cell;
       const fy = mapTop + food.y * cell;
-      const r = cell * (0.22 + food.amount * 0.3);
-      ctx.fillStyle = food.aquatic ? "rgba(120,230,190,0.5)" : "rgba(56,102,65,0.85)";
+      const r = cell * (0.36 + food.amount * 0.44);
+      ctx.fillStyle = food.aquatic ? "rgba(120,230,190,0.55)" : "rgba(44,92,52,0.92)";
       ctx.beginPath();
       ctx.ellipse(fx, fy, r, r * 0.72, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -530,7 +530,7 @@ export function drawWorld(
         const angle = hash2(Math.round(food.x * 10), b, 307) * Math.PI * 2;
         const dist = hash2(b, Math.round(food.y * 10), 311) * r * 0.75;
         ctx.beginPath();
-        ctx.arc(fx + Math.cos(angle) * dist, fy + Math.sin(angle) * dist * 0.7, Math.max(1.4, cell * 0.09), 0, Math.PI * 2);
+        ctx.arc(fx + Math.cos(angle) * dist, fy + Math.sin(angle) * dist * 0.7, Math.max(2, cell * 0.14), 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -768,9 +768,9 @@ const SEA_KEYFRAMES = [
   [0, [10, 26, 58], 0.52, "190,215,255"],
   [4.5, [12, 30, 62], 0.5, "190,215,255"],
   [6.5, [214, 120, 110], 0.3, "255,196,160"],
-  [8.5, [64, 170, 196], 0.16, "255,244,200"],
-  [12, [38, 186, 205], 0.1, "255,252,230"],
-  [16, [44, 158, 190], 0.15, "255,240,190"],
+  [8.5, [74, 190, 210], 0.26, "255,244,200"],
+  [12, [52, 204, 220], 0.24, "255,252,230"],
+  [16, [54, 176, 204], 0.24, "255,240,190"],
   [17.8, [238, 132, 74], 0.34, "255,178,110"],
   [18.6, [96, 74, 110], 0.4, "230,190,200"],
   [20, [22, 44, 86], 0.46, "200,220,255"],
@@ -1101,8 +1101,8 @@ function drawPredator(ctx, predator, cx, cy, unit, seconds) {
     ctx.moveTo(unit * 0.36, -unit * 0.36);
     ctx.quadraticCurveTo(unit * 0.44, -unit * 0.3, unit * 0.52, -unit * 0.36);
     ctx.stroke();
-    ctx.fillStyle = "rgba(90,110,160,0.9)";
-    ctx.font = `${Math.round(unit * 0.5)}px serif`;
+    ctx.fillStyle = "rgba(70,90,150,0.95)";
+    ctx.font = `bold ${Math.round(unit * 0.72)}px serif`;
     ctx.fillText("z", unit * 0.55, -unit * 0.75 - Math.sin(seconds * 2) * 2);
   } else {
     ctx.fillStyle = "#26221e";

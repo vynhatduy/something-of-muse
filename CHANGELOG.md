@@ -5,6 +5,18 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.6.1] — 2026-12-18
+
+### Fixed
+
+- Kiểm chứng trang thật v0.6.0: hai thú săn mồi (Sói Nhỏ, Cáo Đỏ)
+  hiện rõ, di chuyển và ngủ gật đúng thiết kế, thẻ cư dân đầy đủ.
+  Nhưng bụi quả quá nhỏ để nhận ra bằng mắt và biển giữa trưa vẫn
+  navy tối. Bụi quả giờ to và đậm hơn, quả mọng lớn hơn; tint biển
+  ban ngày mạnh và sáng hơn (ngọc lam rõ lúc trưa); chữ "z" khi thú
+  săn ngủ to và đậm hơn; khung đảo vừa màn hình hơn để HUD dưới
+  không bị cắt ở đầu trang.
+
 ## [0.6.0] — 2026-12-18
 
 Chủ vườn nhìn bọn động vật lang thang mãi rồi hỏi: "hay là thêm thức
