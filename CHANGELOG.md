@@ -5,6 +5,21 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.5.1] — 2026-12-18
+
+### Fixed
+
+- Kiểm chứng trang thật v0.5.0: HUD trong khung và zoom hoạt động,
+  viền ban ngày đã sáng. Nhưng biển hoàng hôn hiện ô caro nâu —
+  các elip tint chồng nhau cộng alpha thành bàn cờ, và mốc hổ phách
+  18:30 lệch với mặt trời lặn lúc 18:00. Lớp tint giờ tô đều rồi cắt
+  theo mặt nạ nước (không chồng alpha), làm mờ mép khi vẽ; mốc màu
+  biển căn lại theo cung mặt trời (hổ phách 17:48, chạng vạng tím
+  18:36, đêm navy từ 20:00).
+- Khung đảo được giới hạn theo chiều cao màn hình để HUD dưới không
+  bị cắt ở lần cuộn đầu tiên; nút toàn màn hình báo rõ nếu trình
+  duyệt từ chối thay vì im lặng.
+
 ## [0.5.0] — 2026-12-18
 
 Chủ vườn góp ý ba điều, cả ba đều đúng: viền quanh khung ban ngày

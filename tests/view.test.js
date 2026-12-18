@@ -26,7 +26,7 @@ test("zoom and pan can never lose the island", () => {
 test("the sea changes colour with the hour", () => {
   const noon = seaTint(12);
   const dawn = seaTint(6.5);
-  const dusk = seaTint(18.5);
+  const dusk = seaTint(17.8);
   const night = seaTint(0);
   assert.ok(noon.alpha < dawn.alpha && noon.alpha < night.alpha, "noon sea is clearest");
   const [dr, , db] = dawn.rgb.split(",").map(Number);

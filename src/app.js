@@ -218,8 +218,17 @@ $("zoom-out-button").addEventListener("click", () =>
 $("zoom-reset-button").addEventListener("click", () => setView(identityView()));
 
 function toggleFullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else stage.requestFullscreen?.();
+  if (document.fullscreenElement) {
+    document.exitFullscreen();
+    return;
+  }
+  const request = stage.requestFullscreen?.();
+  if (request?.catch) {
+    request.catch(() => {
+      $("copy-hint").textContent =
+        "Trình duyệt chưa cho toàn màn hình ở đây — thử phím F hoặc mở trang ở tab riêng nhé.";
+    });
+  }
 }
 $("fullscreen-button").addEventListener("click", toggleFullscreen);
 

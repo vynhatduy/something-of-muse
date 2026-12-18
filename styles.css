@@ -283,3 +283,10 @@ canvas#island:active { cursor: grabbing; }
   .hud-bottom { bottom: 0.6rem; }
   .fps { min-width: 0; }
 }
+
+/* Keep the whole diorama (and its bottom HUD) in the first viewport. */
+.stage {
+  max-width: min(100%, calc((100vh - 210px) * 1.389));
+  margin: 0 auto;
+  width: 100%;
+}

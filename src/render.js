@@ -429,7 +429,10 @@ export function drawWorld(
   // The sea takes the colour of the hour (v0.5.0): rose at dawn, clear
   // turquoise at noon, amber at dusk, deep navy at night. A cached
   // tint layer over water cells only, rebuilt per half-hour bucket.
+  ctx.save();
+  try { ctx.filter = `blur(${Math.max(2, cell * 0.35).toFixed(1)}px)`; } catch { /* older canvas */ }
   ctx.drawImage(seaTintLayer(world, W, Math.round(mapH), hour, sea), 0, mapTop);
+  ctx.restore();
 
   // Light pool and the hanging sphere's shadow on the island plane.
   // This is what sells the diorama depth: the lamp is above the model,
@@ -716,7 +719,8 @@ const SEA_KEYFRAMES = [
   [8.5, [64, 170, 196], 0.16, "255,244,200"],
   [12, [38, 186, 205], 0.1, "255,252,230"],
   [16, [44, 158, 190], 0.15, "255,240,190"],
-  [18.5, [232, 128, 72], 0.34, "255,178,110"],
+  [17.8, [238, 132, 74], 0.34, "255,178,110"],
+  [18.6, [96, 74, 110], 0.4, "230,190,200"],
   [20, [22, 44, 86], 0.46, "200,220,255"],
   [24, [10, 26, 58], 0.52, "190,215,255"],
 ];
@@ -753,16 +757,20 @@ function seaTintLayer(world, width, height, hour, sea) {
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   const cell = width / world.width;
+  // Fill the whole layer with the tint, then keep only the water via a
+  // mask. Overlapping shapes would stack alpha into a checkerboard
+  // (seen on the live page at dusk, v0.5.0); a mask stays uniform.
   ctx.fillStyle = `rgba(${sea.rgb},${sea.alpha.toFixed(3)})`;
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.fillStyle = "#fff";
   for (let y = 0; y < world.height; y++) {
     for (let x = 0; x < world.width; x++) {
       if (BIOMES[world.cells[y * world.width + x]].land) continue;
-      // Slightly overlapping ellipses so the tint has no cell seams.
-      ctx.beginPath();
-      ctx.ellipse((x + 0.5) * cell, (y + 0.5) * cell, cell * 0.78, cell * 0.78, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(x * cell - 0.5, y * cell - 0.5, cell + 1, cell + 1);
     }
   }
+  ctx.globalCompositeOperation = "source-over";
   if (perWorld.size > 8) perWorld.clear();
   perWorld.set(cacheKey, canvas);
   return canvas;
