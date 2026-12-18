@@ -107,3 +107,23 @@ test("drawWorld actually runs at every tier, hour and weather", () => {
     delete globalThis.document;
   }
 });
+
+test("every browser module URL carries the release version (no stale cache mix)", async () => {
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const match = html.match(/<script type="importmap">([\s\S]*?)<\/script>/);
+  assert.ok(match, "index.html must declare an import map");
+  const imports = JSON.parse(match[1]).imports;
+  for (const file of readdirSync(new URL("../src/", import.meta.url))) {
+    if (!file.endsWith(".js")) continue;
+    assert.equal(
+      imports[`./src/${file}`],
+      `./src/${file}?v=${pkg.version}`,
+      `${file} must be cache-busted at v${pkg.version}`,
+    );
+  }
+  assert.ok(html.includes(`src/app.js?v=${pkg.version}`));
+  assert.ok(html.includes(`styles.css?v=${pkg.version}`));
+  assert.ok(html.includes(`v${pkg.version}`), "eyebrow shows the release version");
+});

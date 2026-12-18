@@ -5,6 +5,20 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.3.2] — 2026-12-18
+
+### Fixed
+
+- **Cache trình duyệt giữ module cũ**: bản 0.3.1 đã sửa lỗi đảo biến
+  mất và trang đã hiện v0.3.1, nhưng trình duyệt vẫn chạy
+  `src/render.js` cũ trong cache vì URL module không mang phiên bản —
+  đảo vẫn không hiện. Từ bản này mọi URL module và CSS đều gắn
+  `?v=<phiên bản>` qua import map trong `index.html`, nên mỗi bản
+  phát hành luôn tải đúng bộ file của nó, không trộn cũ–mới.
+- **Test chống trộn phiên bản**: bộ test đọc import map và đảm bảo
+  mọi file trong `src/` đều được gắn đúng phiên bản trong
+  `package.json`. Tổng 20 test.
+
 ## [0.3.1] — 2026-12-18
 
 ### Fixed
