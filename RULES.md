@@ -45,6 +45,10 @@ trình duyệt, và CLI dùng chung đúng một lõi với trang web.
 `npm test` chạy bằng test runner có sẵn của Node, không cần cài gì.
 Không đẩy code khi test đỏ. Mỗi tính năng mới đi kèm test cho lời hứa
 mà nó đưa ra; mỗi bug được sửa đi kèm test tái hiện bug đó.
+Workflow CI mẫu nằm ở `docs/github-actions-test.yml` (app không có
+quyền tạo file workflow — xem CHANGELOG 0.1.0); một khi chủ vườn đã
+kích hoạt nó thành `.github/workflows/test.yml`, CI đỏ nghĩa là
+không được coi phiên bản đó là xong.
 
 ## 6. Không thu thập gì của người ghé vườn
 

@@ -1,0 +1,22 @@
+# Mẫu CI của khu vườn. Muse GitHub App không có quyền "workflows"
+# nên không tự đẩy được file vào .github/workflows/ (GitHub trả 403).
+# Chủ vườn muốn bật CI: chép file này thành .github/workflows/test.yml
+# (trên giao diện GitHub: Add file -> Create new file, gõ đúng đường dẫn đó,
+# dán nội dung file này). Xem ghi chú trong CHANGELOG.md bản 0.1.0.
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm test
+      - name: The CLI grows an island too
+        run: node tools/generate.mjs muse

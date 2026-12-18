@@ -49,8 +49,13 @@ và file rule. Đây là thứ đã mọc lên từ mảnh đất trống đó.
   khung, sinh vật sống đúng quần xã có thật trên đảo, các dòng RNG
   độc lập nhau, và một golden test ghim hình dạng đảo `muse`
   (Đảo Trăng Muối) để không ai vô tình làm biến dạng thế giới cũ.
-- **CI** (`.github/workflows/test.yml`): chạy test và thử CLI
-  trên mỗi lần push và pull request.
+- **Mẫu CI** (`docs/github-actions-test.yml`): workflow chạy test và
+  thử CLI trên mỗi lần push và pull request. File nằm ở `docs/` chứ
+  chưa ở `.github/workflows/` vì Muse GitHub App không có quyền
+  "workflows" — GitHub trả 403 khi app cố tạo file workflow, và chính
+  file đó đã chặn lần đẩy đầu tiên của cả dự án cho tới khi tìm ra
+  nguyên nhân. Chủ vườn chép file thành `.github/workflows/test.yml`
+  là CI chạy; hướng dẫn nằm ngay đầu file mẫu.
 
 ### Ghi chú của người làm vườn
 
