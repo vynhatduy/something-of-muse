@@ -85,23 +85,32 @@ export function elevationAt(world, gx, gy) {
   const y0 = Math.floor(gy - 0.5);
   const fx = gx - 0.5 - x0;
   const fy = gy - 0.5 - y0;
-  let elevation = 0;
-  for (const [dx, dy, weight] of [
-    [0, 0, (1 - fx) * (1 - fy)],
-    [1, 0, fx * (1 - fy)],
-    [0, 1, (1 - fx) * fy],
-    [1, 1, fx * fy],
-  ]) {
-    elevation += world.elevation[clampCell(world, x0 + dx, y0 + dy)] * weight;
-  }
-  return elevation;
+  const e = world.elevation;
+  const w00 = (1 - fx) * (1 - fy);
+  const w10 = fx * (1 - fy);
+  const w01 = (1 - fx) * fy;
+  const w11 = fx * fy;
+  return (
+    e[clampCell(world, x0, y0)] * w00 +
+    e[clampCell(world, x0 + 1, y0)] * w10 +
+    e[clampCell(world, x0, y0 + 1)] * w01 +
+    e[clampCell(world, x0 + 1, y0 + 1)] * w11
+  );
 }
 
-/**
- * The painted colour of the terrain at fractional cell coordinates
- * (gx, gy). Pure and DOM-free so tests can verify the smoothing, and
- * tools can rasterise a preview without a browser.
- */
+const paletteRgbCache = new WeakMap();
+function paletteRgb(world) {
+  let cached = paletteRgbCache.get(world);
+  if (!cached) {
+    cached = {};
+    for (const [biome, hex] of Object.entries(world.palette.colors)) {
+      cached[biome] = hexToRgb(hex);
+    }
+    paletteRgbCache.set(world, cached);
+  }
+  return cached;
+}
+
 const warpPhaseCache = new WeakMap();
 
 function warpPhase(world) {
@@ -114,16 +123,23 @@ function warpPhase(world) {
   return phase;
 }
 
+/**
+ * The painted colour of the terrain at fractional cell coordinates
+ * (gx, gy). Pure and DOM-free so tests can verify the smoothing, and
+ * tools can rasterise a preview without a browser.
+ *
+ * Domain warp bends the sampling coordinates with smooth waves so
+ * biome borders meander like a coastline instead of following the
+ * square grid; a small kernel average then softens every border over
+ * roughly two cells. The island's data never moves — only the paint.
+ */
 export function sampleTerrainColor(world, gx, gy) {
-  // Domain warp: bend the sampling coordinates with smooth waves so
-  // biome borders meander like a coastline instead of following the
-  // square grid, then average a small kernel to soften every border
-  // over roughly two cells. The island's data never moves; only the
-  // paint does.
   const phase = warpPhase(world);
   const wx = gx + 0.52 * Math.sin(gy * 0.62 + phase) + 0.26 * Math.sin(gy * 1.65 + gx * 0.3);
   const wy = gy + 0.52 * Math.cos(gx * 0.58 + phase * 1.7) + 0.26 * Math.cos(gx * 1.5 + gy * 0.28);
-  let color = [0, 0, 0];
+  let r = 0;
+  let g = 0;
+  let b = 0;
   for (const [dx, dy, weight] of [
     [0, 0, 0.36],
     [0.78, 0, 0.16],
@@ -132,55 +148,89 @@ export function sampleTerrainColor(world, gx, gy) {
     [0, -0.78, 0.16],
   ]) {
     const sample = sampleRawTerrain(world, wx + dx, wy + dy);
-    color = color.map((v, c) => v + sample[c] * weight);
+    r += sample[0] * weight;
+    g += sample[1] * weight;
+    b += sample[2] * weight;
   }
-  return color;
+  return [r, g, b];
 }
 
 function sampleRawTerrain(world, gx, gy) {
-  // Bilinear blend of the four nearest cell centres.
   const x0 = Math.floor(gx - 0.5);
   const y0 = Math.floor(gy - 0.5);
   const fx = gx - 0.5 - x0;
   const fy = gy - 0.5 - y0;
-  let color = [0, 0, 0];
+  const colors = paletteRgb(world);
+  let r = 0;
+  let g = 0;
+  let b = 0;
   let elevation = 0;
-  for (const [dx, dy, weight] of [
-    [0, 0, (1 - fx) * (1 - fy)],
-    [1, 0, fx * (1 - fy)],
-    [0, 1, (1 - fx) * fy],
-    [1, 1, fx * fy],
-  ]) {
-    const i = clampCell(world, x0 + dx, y0 + dy);
-    const cellColor = hexToRgb(world.palette.colors[world.cells[i]]);
-    color = color.map((v, c) => v + cellColor[c] * weight);
+  const corners = [
+    [x0, y0, (1 - fx) * (1 - fy)],
+    [x0 + 1, y0, fx * (1 - fy)],
+    [x0, y0 + 1, (1 - fx) * fy],
+    [x0 + 1, y0 + 1, fx * fy],
+  ];
+  for (const [cx, cy, weight] of corners) {
+    const i = clampCell(world, cx, cy);
+    const cellColor = colors[world.cells[i]];
+    r += cellColor[0] * weight;
+    g += cellColor[1] * weight;
+    b += cellColor[2] * weight;
     elevation += world.elevation[i] * weight;
   }
 
   // Elevation shading: high land catches light, deep water darkens.
   const lift = elevation >= 0 ? elevation * 0.14 : elevation * 0.22;
-  color = color.map((v) => (lift >= 0 ? v + (255 - v) * lift : v * (1 + lift)));
+  if (lift >= 0) {
+    r += (255 - r) * lift;
+    g += (255 - g) * lift;
+    b += (255 - b) * lift;
+  } else {
+    r *= 1 + lift;
+    g *= 1 + lift;
+    b *= 1 + lift;
+  }
 
-  // Hillshade from the north-west. The gradient comes from the smooth
-  // bilinear elevation field, never from rounded cells, or the shading
-  // would stair-step at every cell border.
+  // Hillshade from the north-west, from the smooth elevation field.
   if (elevation > 0.02) {
     const d = 0.6;
     const gradX = elevationAt(world, gx + d, gy) - elevationAt(world, gx - d, gy);
     const gradY = elevationAt(world, gx, gy + d) - elevationAt(world, gx, gy - d);
     const shade = Math.max(-0.16, Math.min(0.16, (-gradX - gradY) * 0.5));
-    color = color.map((v) => (shade >= 0 ? v + (255 - v) * shade : v * (1 + shade)));
+    if (shade >= 0) {
+      r += (255 - r) * shade;
+      g += (255 - g) * shade;
+      b += (255 - b) * shade;
+    } else {
+      r *= 1 + shade;
+      g *= 1 + shade;
+      b *= 1 + shade;
+    }
   }
 
-  // Foam exactly at the waterline, plus a wet-sand darkening just above it.
+  // Foam at the waterline, wet-sand darkening just above it.
   const foam = Math.max(0, 1 - Math.abs(elevation + 0.004) / 0.032);
-  if (foam > 0) color = mixRgb(color, [255, 252, 240], foam * 0.68);
+  if (foam > 0) {
+    const t = foam * 0.68;
+    r += (255 - r) * t;
+    g += (252 - g) * t;
+    b += (240 - b) * t;
+  }
   const wet = Math.max(0, 1 - Math.abs(elevation - 0.03) / 0.03);
-  if (wet > 0 && elevation > 0) color = color.map((v) => v * (1 - wet * 0.08));
+  if (wet > 0 && elevation > 0) {
+    const t = 1 - wet * 0.08;
+    r *= t;
+    g *= t;
+    b *= t;
+  }
 
-  // Fine grain so large areas never look like flat vector fills.
   const grain = (hash2(Math.round(gx * 4), Math.round(gy * 4), 7) - 0.5) * 7;
-  return color.map((v) => Math.max(0, Math.min(255, v + grain)));
+  return [
+    Math.max(0, Math.min(255, r + grain)),
+    Math.max(0, Math.min(255, g + grain)),
+    Math.max(0, Math.min(255, b + grain)),
+  ];
 }
 
 // --- pre-rendered painted terrain -----------------------------------------
@@ -241,7 +291,7 @@ function paintBiomeTexture(ctx, world, cell, quality) {
       const r1 = hash2(x, y, 11);
       const r2 = hash2(x, y, 23);
       const r3 = hash2(x, y, 37);
-      if (biome === "grass" && r1 < 0.7 * density5 * density) {
+      if (biome === "grass" && r1 < 0.75 * density) {
         // Two or three blades leaning with an imaginary breeze.
         ctx.strokeStyle = `rgba(46,94,52,${0.25 + r2 * 0.2})`;
         ctx.lineWidth = Math.max(1, cell * 0.07);
@@ -265,7 +315,7 @@ function paintBiomeTexture(ctx, world, cell, quality) {
         ctx.beginPath();
         ctx.arc(cx, cy + cell * 0.35, cell * (0.32 + r2 * 0.2), Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
-      } else if (biome === "rock" && r1 < 0.6 * density5) {
+      } else if (biome === "rock" && r1 < 0.65 * density) {
         // A short crack.
         ctx.strokeStyle = `rgba(52,46,44,${0.3 + r2 * 0.2})`;
         ctx.lineWidth = Math.max(1, cell * 0.06);
@@ -281,7 +331,7 @@ function paintBiomeTexture(ctx, world, cell, quality) {
         ctx.beginPath();
         ctx.arc(sx, sy, cell * 0.07, 0, Math.PI * 2);
         ctx.fill();
-      } else if (biome === "swamp" && r1 < 0.5 * density5) {
+      } else if (biome === "swamp" && r1 < 0.55 * density) {
         // Lily pad with a notch.
         ctx.fillStyle = `rgba(74,124,79,${0.55 + r2 * 0.3})`;
         ctx.beginPath();

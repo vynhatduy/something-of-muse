@@ -69,7 +69,7 @@ export const QUALITY_LEVELS = {
     id: "ultra",
     label: "Siêu thực",
     resolutionScale: 2,
-    terrainStep: 9,
+    terrainStep: 7,
     textureDensity: 1.7,
     treeLayers: 7,
     sparkleDensity: 1.5,

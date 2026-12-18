@@ -5,6 +5,24 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.3.1] — 2026-12-18
+
+### Fixed
+
+- **Đảo biến mất ở bản 0.3.0** — chủ vườn mở trang thật với
+  `?gfx=low&seed=bánh mì 26` và không thấy đảo đâu. Nguyên nhân
+  không phải máy lag: một lần thay chữ tự động khi gắn mật độ chất
+  liệu theo mức đồ họa đã biến `0.75 * density` thành
+  `0.7 * density5 * density` (và tương tự ở ngưỡng đá, đầm lầy).
+  Code vẫn đúng cú pháp nên 18 test đều xanh, nhưng trình duyệt
+  sập ngay ở ô cỏ đầu tiên. Đã sửa ba ngưỡng về đúng giá trị.
+- **Test hồi quy vẽ thật**: bộ test giờ thực thi `drawWorld` bằng
+  canvas giả ở mọi mức đồ họa, nhiều giờ trong ngày, cả trời mưa,
+  với các hạt giống `muse`, `duy` và chính `bánh mì 26` — vẽ phải
+  chạy thật trong test, không chỉ import được. Tổng 19 test.
+- Mức Siêu thực giảm mật độ lấy mẫu địa hình 9 → 7 điểm/ô: vẫn là
+  mức chi tiết nhất, nhưng lần vẽ nền đầu tiên nhẹ hơn rõ rệt.
+
 ## [0.3.0] — 2026-12-18
 
 Chủ vườn khen giao diện đẹp rồi góp ý tiếp: "cho chỉnh sửa đồ họa

@@ -5,7 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { generateWorld } from "../src/world.js";
-import { sampleTerrainColor, mixRgb, hash2 } from "../src/render.js";
+import { sampleTerrainColor, mixRgb, hash2, drawWorld } from "../src/render.js";
+import { QUALITY_LEVELS } from "../src/quality.js";
 
 test("terrain sampling is deterministic and in gamut", () => {
   const world = generateWorld("muse");
@@ -50,4 +51,59 @@ test("texture hash is stable and spreads over [0, 1)", () => {
     }
   }
   assert.ok(values.size > 15, "hash should not clump");
+});
+
+// Regression (v0.3.0 hotfix): a botched text replacement turned
+// "0.75 * density" into "0.7 * density5 * density" — syntactically
+// valid, so every test passed while the real page crashed on the
+// first grass cell and no island appeared. Drawing must be executed
+// in tests, not just imported. The stub context records nothing; it
+// only needs to let every drawing branch run.
+function stubCanvas(width = 300, height = 150) {
+  const canvas = { width, height };
+  canvas.getContext = () => {
+    const gradient = { addColorStop() {} };
+    return new Proxy(
+      {
+        canvas,
+        createLinearGradient: () => gradient,
+        createRadialGradient: () => gradient,
+        createPattern: () => ({}),
+        createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }),
+      },
+      {
+        get(target, prop) {
+          if (prop in target) return target[prop];
+          return () => {};
+        },
+        set() {
+          return true;
+        },
+      },
+    );
+  };
+  return canvas;
+}
+
+test("drawWorld actually runs at every tier, hour and weather", () => {
+  globalThis.document = { createElement: () => stubCanvas() };
+  try {
+    for (const seed of ["muse", "duy", "bánh mì 26"]) {
+      const world = generateWorld(seed);
+      for (const weather of [world.weather, "mưa rào"]) {
+        const rainy = { ...world, weather };
+        for (const quality of Object.values(QUALITY_LEVELS)) {
+          const canvas = stubCanvas(
+            Math.round(1320 * quality.resolutionScale),
+            Math.round(950 * quality.resolutionScale),
+          );
+          for (const hour of [0, 10, 18.5]) {
+            drawWorld(canvas.getContext("2d"), rainy, { hour, tick: 1234, quality });
+          }
+        }
+      }
+    }
+  } finally {
+    delete globalThis.document;
+  }
 });
