@@ -5,6 +5,15 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.8.1] — 2026-12-18
+
+### Fixed
+
+- Tua ×60 làm FPS tụt về 0 trong kiểm chứng trang thật: lớp màu biển
+  đệm theo từng mốc nửa giờ và xóa sạch khi quá 8 mốc, nên ở tốc độ
+  cao nó dựng lại mặt nạ nước liên tục. Nay mặt nạ nước dựng một lần
+  cho mỗi đảo, lớp màu là một canvas duy nhất sơn lại khi đổi mốc.
+
 ## [0.8.0] — 2026-12-18
 
 Chủ vườn nhắc: thời gian phải tự chạy, đừng để cứng — vẫn cho kéo

@@ -801,36 +801,44 @@ const seaTintCache = new WeakMap();
 
 function seaTintLayer(world, width, height, hour, sea) {
   const bucket = Math.floor((((hour % 24) + 24) % 24) * 2);
-  const cacheKey = `${width}x${height}@${bucket}`;
-  let perWorld = seaTintCache.get(world);
-  if (!perWorld) {
-    perWorld = new Map();
-    seaTintCache.set(world, perWorld);
-  }
-  const cached = perWorld.get(cacheKey);
-  if (cached) return cached;
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  const cell = width / world.width;
-  // Fill the whole layer with the tint, then keep only the water via a
-  // mask. Overlapping shapes would stack alpha into a checkerboard
-  // (seen on the live page at dusk, v0.5.0); a mask stays uniform.
-  ctx.fillStyle = `rgba(${sea.rgb},${sea.alpha.toFixed(3)})`;
-  ctx.fillRect(0, 0, width, height);
-  ctx.globalCompositeOperation = "destination-in";
-  ctx.fillStyle = "#fff";
-  for (let y = 0; y < world.height; y++) {
-    for (let x = 0; x < world.width; x++) {
-      if (BIOMES[world.cells[y * world.width + x]].land) continue;
-      ctx.fillRect(x * cell - 0.5, y * cell - 0.5, cell + 1, cell + 1);
+  let entry = seaTintCache.get(world);
+  if (!entry || entry.width !== width || entry.height !== height) {
+    // Water mask is built once per world/size; the tint layer is a
+    // single canvas repainted when the half-hour bucket changes.
+    // (v0.8.0 cached per bucket and cleared past 8 entries, so at
+    // x60 clock speed it rebuilt the mask constantly and FPS hit 0.)
+    const mask = document.createElement("canvas");
+    mask.width = width;
+    mask.height = height;
+    const mctx = mask.getContext("2d");
+    const cell = width / world.width;
+    mctx.fillStyle = "#fff";
+    for (let y = 0; y < world.height; y++) {
+      for (let x = 0; x < world.width; x++) {
+        if (BIOMES[world.cells[y * world.width + x]].land) continue;
+        mctx.fillRect(x * cell - 0.5, y * cell - 0.5, cell + 1, cell + 1);
+      }
     }
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    entry = { width, height, mask, canvas, bucket: -1 };
+    seaTintCache.set(world, entry);
   }
-  ctx.globalCompositeOperation = "source-over";
-  if (perWorld.size > 8) perWorld.clear();
-  perWorld.set(cacheKey, canvas);
-  return canvas;
+  if (entry.bucket !== bucket) {
+    entry.bucket = bucket;
+    const ctx = entry.canvas.getContext("2d");
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, width, height);
+    // Uniform fill masked to water: overlapping shapes would stack
+    // alpha into a checkerboard (seen live at dusk, v0.5.0).
+    ctx.fillStyle = `rgba(${sea.rgb},${sea.alpha.toFixed(3)})`;
+    ctx.fillRect(0, 0, width, height);
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(entry.mask, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+  }
+  return entry.canvas;
 }
 
 /**
