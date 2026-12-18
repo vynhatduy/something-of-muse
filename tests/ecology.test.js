@@ -63,3 +63,11 @@ test("hour, weather and season bend the food chain", async () => {
   const asleep = land.filter((p) => p.state === "sleep").length;
   assert.ok(asleep >= Math.ceil(land.length / 2), `most prey asleep at night (${asleep}/${land.length})`);
 });
+
+test("the island clock flows, wraps, and pauses", async () => {
+  const { advanceHour } = await import("../src/clock.js");
+  assert.ok(Math.abs(advanceHour(12, 60, 1) - 13) < 1e-9, "one real minute = one island hour at x1");
+  assert.ok(Math.abs(advanceHour(23.5, 60, 1) - 0.5) < 1e-9, "wraps past midnight");
+  assert.equal(advanceHour(12, 600, 60, true), 12, "paused means frozen");
+  assert.ok(Math.abs(advanceHour(12, 10, 60) - 22) < 1e-9, "x60 fast-forwards");
+});

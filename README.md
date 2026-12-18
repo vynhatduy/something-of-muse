@@ -54,8 +54,8 @@ chạy offline sau lần tải đầu.
   trăng trên sa mạc. Hạt giống chọn bảng màu cho đảo của nó.
 - **Ba loài sinh vật** sống đúng quần xã có thật trên đảo, đi dạo quanh
   nhà của chúng, mỗi loài một tập tính, một món ăn, một tiếng gọi.
-- **Ngày và đêm** theo giờ thật của người xem: kéo thanh trượt để tua
-  thời gian. Mặt trời và mặt trăng không nằm ở phông nền — chúng là
+- **Ngày và đêm** theo giờ thật của người xem: thời gian tự chạy (một phút thật bằng một giờ đảo), kéo thanh
+  trượt để tua, nút ⏸ tạm dừng và ×1/×10/×60 đổi tốc độ. Mặt trời và mặt trăng không nằm ở phông nền — chúng là
   quả cầu 3D treo bằng dây ở tiền cảnh như đèn trên mô hình diorama,
   đung đưa nhẹ và đổ bóng xuống đảo, vì đảo nhìn từ trên xuống thì
   mặt trời ở phông sau sẽ lệch góc nhìn. Đêm xuống có sao, chòm sao

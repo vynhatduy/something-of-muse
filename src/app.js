@@ -11,6 +11,7 @@ import { worldToSvg } from "./svg.js";
 import { AmbientPlayer } from "./audio.js";
 import { identityView, zoomAt, panBy } from "./view.js";
 import { createEcosystem, stepEcosystem } from "./ecology.js";
+import { advanceHour, CLOCK_SPEEDS } from "./clock.js";
 import {
   QUALITY_LEVELS,
   isQualitySetting,
@@ -163,7 +164,18 @@ function renderInfo() {
 
 let view = identityView();
 
+let clockSpeedIndex = 0;
+let clockPaused = reducedMotion;
+let sliderHeld = false;
+
 function draw(tick) {
+  if (tick && lastEcoTick) {
+    hour = advanceHour(hour, (tick - lastEcoTick) / 1000, CLOCK_SPEEDS[clockSpeedIndex], clockPaused);
+    if (!sliderHeld) {
+      slider.value = String(hour);
+      $("hour-label").textContent = formatHour(hour);
+    }
+  }
   if (ecosystem && tick && lastEcoTick) {
     stepEcosystem(ecosystem, Math.min((tick - lastEcoTick) / 1000, 0.05), { hour, weather: world.weather, season: world.season });
   }
@@ -374,6 +386,29 @@ slider.addEventListener("input", () => {
   hour = Number(slider.value);
   $("hour-label").textContent = formatHour(hour);
   if (reducedMotion) draw(0);
+});
+slider.addEventListener("pointerdown", () => { sliderHeld = true; });
+window.addEventListener("pointerup", () => { sliderHeld = false; });
+
+const clockButton = $("clock-button");
+function renderClockButton() {
+  clockButton.textContent = clockPaused ? "▶" : "⏸";
+  clockButton.setAttribute("aria-pressed", String(clockPaused));
+  clockButton.setAttribute("aria-label", clockPaused ? "Chạy thời gian" : "Tạm dừng thời gian");
+}
+clockButton.addEventListener("click", () => {
+  clockPaused = !clockPaused;
+  renderClockButton();
+});
+renderClockButton();
+
+$("speed-button").addEventListener("click", () => {
+  clockSpeedIndex = (clockSpeedIndex + 1) % CLOCK_SPEEDS.length;
+  $("speed-button").textContent = `×${CLOCK_SPEEDS[clockSpeedIndex]}`;
+  if (clockPaused) {
+    clockPaused = false;
+    renderClockButton();
+  }
 });
 
 $("sound-button").addEventListener("click", () => {

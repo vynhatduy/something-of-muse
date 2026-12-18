@@ -5,6 +5,25 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.8.0] — 2026-12-18
+
+Chủ vườn nhắc: thời gian phải tự chạy, đừng để cứng — vẫn cho kéo
+tay để tua nhanh.
+
+### Added
+
+- **Đồng hồ đảo tự chạy**: giờ trên đảo trôi thật (×1: một phút thật
+  bằng một giờ đảo, trọn ngày–đêm trong 24 phút), mặt trời/mặt trăng
+  treo, màu biển và nhịp sống cư dân đều đi theo. Thanh trượt tự cập
+  nhật khi thời gian chạy và vẫn kéo tay để tua tới bất kỳ giờ nào —
+  thả ra là đồng hồ chạy tiếp từ đó.
+- **Tạm dừng và tốc độ**: nút ⏸/▶ đóng băng thời gian, nút tốc độ
+  luân chuyển ×1 → ×10 → ×60 để tua qua cả ngày trong vài chục giây
+  xem đảo đổi nhịp. Người dùng giảm chuyển động (prefers-reduced-
+  motion) mặc định được tạm dừng.
+- Toán đồng hồ là module thuần `src/clock.js` có test (trôi, quấn qua
+  nửa đêm, tạm dừng, tua nhanh).
+
 ## [0.7.0] — 2026-12-18
 
 Chủ vườn đồng ý đào sâu mô phỏng: hành vi theo ngày–đêm và thời tiết.
