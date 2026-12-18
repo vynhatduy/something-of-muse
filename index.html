@@ -6,15 +6,23 @@
   <title>The Muse Seed — gieo một từ, mọc một thế giới</title>
   <meta name="description" content="Mỗi từ là một hạt giống. Gieo một từ, một hòn đảo có tên, có loài vật, có nhạc và có truyện riêng sẽ mọc lên — cùng một từ luôn mọc cùng một thế giới." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='62' r='30' fill='%23386641'/%3E%3Cpath d='M50 62 C50 40 38 30 22 28 C24 46 36 56 50 62 C50 40 62 30 78 28 C76 46 64 56 50 62Z' fill='%237fb069'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=0.4.1" />
+  <link rel="stylesheet" href="styles.css?v=0.5.0" />
 </head>
 <body>
   <header class="hero">
-    <p class="eyebrow">something of muse · v0.4.1</p>
+    <p class="eyebrow">something of muse · v0.5.0</p>
     <h1>The Muse Seed</h1>
     <p class="tagline">Mỗi từ là một hạt giống. Gieo một từ xuống biển,
       một hòn đảo sẽ mọc lên — có tên, có loài vật, có nhạc, có truyện riêng.
       Cùng một từ, ở bất cứ đâu, luôn mọc cùng một thế giới.</p>
+
+  </header>
+
+  <main>
+    <section class="stage card" id="stage" aria-label="Hòn đảo của bạn">
+      <canvas id="island" width="1320" height="950" tabindex="0"
+              aria-label="Bản đồ hòn đảo được sinh từ hạt giống. Lăn chuột hoặc chụm hai ngón để phóng to, kéo để di chuyển, nhấn F để toàn màn hình."></canvas>
+      <div class="hud hud-top">
     <form id="seed-form" class="seed-form">
       <label class="visually-hidden" for="seed-input">Hạt giống</label>
       <input id="seed-input" name="seed" type="text" maxlength="80"
@@ -22,13 +30,14 @@
       <button type="submit" class="primary">Gieo hạt</button>
       <button type="button" id="random-button">Hạt ngẫu nhiên</button>
     </form>
-  </header>
-
-  <main>
-    <section class="stage card" aria-label="Hòn đảo của bạn">
-      <canvas id="island" width="1320" height="950"
-              aria-label="Bản đồ hòn đảo được sinh từ hạt giống"></canvas>
-      <div class="stage-controls">
+        <div class="hud-zoom" role="group" aria-label="Phóng to thu nhỏ">
+          <button type="button" id="zoom-out-button" aria-label="Thu nhỏ">−</button>
+          <button type="button" id="zoom-reset-button" aria-label="Về toàn cảnh">⌂</button>
+          <button type="button" id="zoom-in-button" aria-label="Phóng to">+</button>
+          <button type="button" id="fullscreen-button" aria-label="Toàn màn hình">⛶</button>
+        </div>
+      </div>
+      <div class="hud hud-bottom stage-controls">
         <label for="hour-slider">Giờ trên đảo
           <span id="hour-label"></span>
         </label>
@@ -47,7 +56,7 @@
         <button type="button" id="png-button">Tải ảnh PNG</button>
         <button type="button" id="svg-button">Tải poster SVG</button>
       </div>
-      <p class="hint" id="copy-hint" role="status"></p>
+      <p class="hint hud-hint" id="copy-hint" role="status"></p>
     </section>
 
     <section class="card story" aria-label="Câu chuyện của đảo">
@@ -86,16 +95,17 @@
   <script type="importmap">
 {
   "imports": {
-    "./src/app.js": "./src/app.js?v=0.4.1",
-    "./src/audio.js": "./src/audio.js?v=0.4.1",
-    "./src/prng.js": "./src/prng.js?v=0.4.1",
-    "./src/quality.js": "./src/quality.js?v=0.4.1",
-    "./src/render.js": "./src/render.js?v=0.4.1",
-    "./src/svg.js": "./src/svg.js?v=0.4.1",
-    "./src/world.js": "./src/world.js?v=0.4.1"
+    "./src/app.js": "./src/app.js?v=0.5.0",
+    "./src/audio.js": "./src/audio.js?v=0.5.0",
+    "./src/prng.js": "./src/prng.js?v=0.5.0",
+    "./src/quality.js": "./src/quality.js?v=0.5.0",
+    "./src/render.js": "./src/render.js?v=0.5.0",
+    "./src/svg.js": "./src/svg.js?v=0.5.0",
+    "./src/view.js": "./src/view.js?v=0.5.0",
+    "./src/world.js": "./src/world.js?v=0.5.0"
   }
 }
   </script>
-  <script type="module" src="src/app.js?v=0.4.1"></script>
+  <script type="module" src="src/app.js?v=0.5.0"></script>
 </body>
 </html>

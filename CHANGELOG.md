@@ -5,6 +5,38 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.5.0] — 2026-12-18
+
+Chủ vườn góp ý ba điều, cả ba đều đúng: viền quanh khung ban ngày
+vẫn tối trong khi chỉ dải trên cùng sáng rõ; màu nước biển nên thực
+tế theo ngày đêm; và sẽ tuyệt hơn nếu có toàn màn hình, điều khiển
+nằm trong mô phỏng thay vì ngoài trang, và zoom được tới bất kỳ vị
+trí nào. Bản này làm cả ba.
+
+### Changed
+
+- **Viền sáng ban ngày**: vignette giờ chỉ đậm dần khi trời tối
+  (ban ngày gần như không còn), khung hình không còn tối bốn góc
+  giữa trưa nữa.
+- **Biển đổi màu theo giờ thật**: lớp tint trên mặt nước nội suy qua
+  các mốc giờ — đêm xanh navy sâu, bình minh hồng, trưa ngọc lam
+  trong, hoàng hôn hổ phách — kèm vệt lấp lánh (glitter path) chạy
+  trên mặt nước ngay dưới quả cầu treo, màu theo giờ. Hàm thuần
+  `seaTint(hour)` có test; lớp tint được cache theo nửa giờ.
+- **Điều khiển vào trong mô phỏng**: ô gieo hạt, thanh giờ, đồ họa,
+  nhạc, sao chép/tải ảnh giờ là HUD kính mờ nổi trên khung đảo thay
+  vì nằm ngoài trang.
+
+### Added
+
+- **Toàn màn hình** (nút ⛶ hoặc phím F): mô hình diorama phủ kín
+  màn hình, HUD tự mờ đi khi không động vào và hiện lại khi di chuột.
+- **Zoom tới bất kỳ vị trí nào**: lăn chuột zoom vào đúng điểm dưới
+  con trỏ, kéo để pan, chụm hai ngón trên cảm ứng, nhấp đúp để
+  zoom/về toàn cảnh, nút +/−/⌂ và phím +/−/0. Toán camera là module
+  thuần `src/view.js` có test: điểm dưới con trỏ đứng yên khi zoom,
+  pan không bao giờ làm mất đảo, zoom tối đa 6×.
+
 ## [0.4.1] — 2026-12-18
 
 ### Fixed

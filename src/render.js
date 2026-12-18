@@ -352,7 +352,11 @@ function paintBiomeTexture(ctx, world, cell, quality) {
 
 // --- frame -----------------------------------------------------------------
 
-export function drawWorld(ctx, world, { hour = 10, tick = 0, quality = QUALITY_LEVELS.high } = {}) {
+export function drawWorld(
+  ctx,
+  world,
+  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 } } = {},
+) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
   const cell = W / world.width;
@@ -409,9 +413,23 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0, quality = QUALITY_L
   // Its ground shadow and light pool are painted right after the
   // terrain; the sphere itself is drawn near the end of the frame.
   const celestial = celestialPosition(hour, W, H, seconds);
+  const sea = seaTint(((hour % 24) + 24) % 24);
+
+  // Camera: everything from here to the rain is the diorama itself, so
+  // zooming moves the island, its lamp and its weather together. The
+  // sky backdrop and the vignette stay fixed to the frame.
+  ctx.save();
+  if (view.scale !== 1 || view.x !== 0 || view.y !== 0) {
+    ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+  }
 
   // The painted island.
   ctx.drawImage(terrainLayer(world, W, Math.round(mapH), quality), 0, mapTop);
+
+  // The sea takes the colour of the hour (v0.5.0): rose at dawn, clear
+  // turquoise at noon, amber at dusk, deep navy at night. A cached
+  // tint layer over water cells only, rebuilt per half-hour bucket.
+  ctx.drawImage(seaTintLayer(world, W, Math.round(mapH), hour, sea), 0, mapTop);
 
   // Light pool and the hanging sphere's shadow on the island plane.
   // This is what sells the diorama depth: the lamp is above the model,
@@ -449,9 +467,15 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0, quality = QUALITY_L
       const biome = world.cells[i];
       if (!BIOMES[biome].land) {
         const sparkle = hash2(x, y, 71);
-        if (sparkle < 0.16 * quality.sparkleDensity) {
+        // Sun/moon glitter: sparkles crowd into a shimmering path on
+        // the water under the hanging lamp, coloured by the hour.
+        const pathDist = Math.abs((x + 0.5) * cell - celestial.shadowX);
+        const inPath = pathDist < celestial.radius * 3.2;
+        const density = 0.16 * quality.sparkleDensity * (inPath ? 3.2 : 1);
+        if (sparkle < density) {
           const twinkle = Math.max(0, Math.sin(seconds * 1.6 + sparkle * 40));
-          ctx.fillStyle = `rgba(255,255,255,${(twinkle * 0.4).toFixed(3)})`;
+          const strength = twinkle * (inPath ? 0.75 : 0.4);
+          ctx.fillStyle = `rgba(${sea.glitter},${strength.toFixed(3)})`;
           const sx = (x + hash2(x, y, 73)) * cell;
           const sy = mapTop + (y + hash2(x, y, 79)) * cell;
           ctx.beginPath();
@@ -629,10 +653,14 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0, quality = QUALITY_L
     ctx.restore();
   }
 
-  // A gentle vignette to seat the island in its frame.
+  ctx.restore(); // end of camera transform
+
+  // A gentle vignette to seat the island in its frame — but only as
+  // darkness falls. In daylight the borders stay bright (v0.5.0: the
+  // garden owner rightly called the always-dark frame uncomfortable).
   const vignette = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
   vignette.addColorStop(0, "rgba(24,36,24,0)");
-  vignette.addColorStop(1, "rgba(24,36,24,0.2)");
+  vignette.addColorStop(1, `rgba(24,36,24,${(0.03 + sky.dark * 0.19).toFixed(3)})`);
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, W, H);
 
@@ -670,6 +698,74 @@ function grainTile() {
   }
   gtx.putImageData(image, 0, 0);
   return grainCanvas;
+}
+
+
+/**
+ * The sea's colour at a given hour, as a pure function (v0.5.0).
+ * Keyframes through the day, linearly interpolated: deep navy night,
+ * rose dawn, clear noon, amber dusk. `tint` is an rgb triplet laid
+ * over the palette's water at `alpha`; `glitter` colours the
+ * sun/moon path sparkles. Exported for tests.
+ */
+const SEA_KEYFRAMES = [
+  // hour, tint rgb, alpha, glitter rgb
+  [0, [10, 26, 58], 0.52, "190,215,255"],
+  [4.5, [12, 30, 62], 0.5, "190,215,255"],
+  [6.5, [214, 120, 110], 0.3, "255,196,160"],
+  [8.5, [64, 170, 196], 0.16, "255,244,200"],
+  [12, [38, 186, 205], 0.1, "255,252,230"],
+  [16, [44, 158, 190], 0.15, "255,240,190"],
+  [18.5, [232, 128, 72], 0.34, "255,178,110"],
+  [20, [22, 44, 86], 0.46, "200,220,255"],
+  [24, [10, 26, 58], 0.52, "190,215,255"],
+];
+
+export function seaTint(hour) {
+  const h = ((hour % 24) + 24) % 24;
+  let i = 0;
+  while (i < SEA_KEYFRAMES.length - 2 && SEA_KEYFRAMES[i + 1][0] <= h) i++;
+  const [h0, rgb0, a0, glitter0] = SEA_KEYFRAMES[i];
+  const [h1, rgb1, a1, glitter1] = SEA_KEYFRAMES[i + 1];
+  const t = h1 === h0 ? 0 : (h - h0) / (h1 - h0);
+  const rgb = rgb0.map((v, k) => Math.round(v + (rgb1[k] - v) * t));
+  return {
+    rgb: rgb.join(","),
+    alpha: a0 + (a1 - a0) * t,
+    glitter: t < 0.5 ? glitter0 : glitter1,
+  };
+}
+
+const seaTintCache = new WeakMap();
+
+function seaTintLayer(world, width, height, hour, sea) {
+  const bucket = Math.floor((((hour % 24) + 24) % 24) * 2);
+  const cacheKey = `${width}x${height}@${bucket}`;
+  let perWorld = seaTintCache.get(world);
+  if (!perWorld) {
+    perWorld = new Map();
+    seaTintCache.set(world, perWorld);
+  }
+  const cached = perWorld.get(cacheKey);
+  if (cached) return cached;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  const cell = width / world.width;
+  ctx.fillStyle = `rgba(${sea.rgb},${sea.alpha.toFixed(3)})`;
+  for (let y = 0; y < world.height; y++) {
+    for (let x = 0; x < world.width; x++) {
+      if (BIOMES[world.cells[y * world.width + x]].land) continue;
+      // Slightly overlapping ellipses so the tint has no cell seams.
+      ctx.beginPath();
+      ctx.ellipse((x + 0.5) * cell, (y + 0.5) * cell, cell * 0.78, cell * 0.78, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  if (perWorld.size > 8) perWorld.clear();
+  perWorld.set(cacheKey, canvas);
+  return canvas;
 }
 
 /**

@@ -9,6 +9,7 @@ import { normalizeSeed } from "./prng.js";
 import { drawWorld } from "./render.js";
 import { worldToSvg } from "./svg.js";
 import { AmbientPlayer } from "./audio.js";
+import { identityView, zoomAt, panBy } from "./view.js";
 import {
   QUALITY_LEVELS,
   isQualitySetting,
@@ -139,9 +140,108 @@ function renderInfo() {
   );
 }
 
+let view = identityView();
+
 function draw(tick) {
-  drawWorld(ctx, world, { hour, tick, quality });
+  drawWorld(ctx, world, { hour, tick, quality, view });
 }
+
+function setView(next) {
+  view = next;
+  if (reducedMotion) draw(0);
+}
+
+// --- zoom, pan, fullscreen (v0.5.0) -------------------------------------
+// The controls moved inside the simulation; the camera follows: wheel
+// zooms to the cursor, drag pans, pinch zooms on touch, double-click
+// toggles, +/-/0 and F work from the keyboard.
+const stage = $("stage");
+
+function canvasPoint(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+    y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+  };
+}
+
+canvas.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  const point = canvasPoint(event);
+  const factor = Math.exp(-event.deltaY * 0.0016);
+  setView(zoomAt(view, point.x, point.y, factor, canvas.width, canvas.height));
+}, { passive: false });
+
+const pointers = new Map();
+let pinchDistance = 0;
+canvas.addEventListener("pointerdown", (event) => {
+  canvas.setPointerCapture(event.pointerId);
+  pointers.set(event.pointerId, canvasPoint(event));
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinchDistance = Math.hypot(a.x - b.x, a.y - b.y);
+  }
+});
+canvas.addEventListener("pointermove", (event) => {
+  if (!pointers.has(event.pointerId)) return;
+  const previous = pointers.get(event.pointerId);
+  const point = canvasPoint(event);
+  pointers.set(event.pointerId, point);
+  if (pointers.size === 1) {
+    setView(panBy(view, point.x - previous.x, point.y - previous.y, canvas.width, canvas.height));
+  } else if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const distance = Math.hypot(a.x - b.x, a.y - b.y);
+    if (pinchDistance > 0) {
+      setView(zoomAt(view, (a.x + b.x) / 2, (a.y + b.y) / 2, distance / pinchDistance, canvas.width, canvas.height));
+    }
+    pinchDistance = distance;
+  }
+});
+const endPointer = (event) => pointers.delete(event.pointerId);
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+
+canvas.addEventListener("dblclick", (event) => {
+  const point = canvasPoint(event);
+  setView(
+    view.scale > 1.05
+      ? identityView()
+      : zoomAt(view, point.x, point.y, 2.4, canvas.width, canvas.height),
+  );
+});
+
+$("zoom-in-button").addEventListener("click", () =>
+  setView(zoomAt(view, canvas.width / 2, canvas.height / 2, 1.45, canvas.width, canvas.height)));
+$("zoom-out-button").addEventListener("click", () =>
+  setView(zoomAt(view, canvas.width / 2, canvas.height / 2, 1 / 1.45, canvas.width, canvas.height)));
+$("zoom-reset-button").addEventListener("click", () => setView(identityView()));
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else stage.requestFullscreen?.();
+}
+$("fullscreen-button").addEventListener("click", toggleFullscreen);
+
+canvas.addEventListener("keydown", (event) => {
+  if (event.key === "+" || event.key === "=") $("zoom-in-button").click();
+  else if (event.key === "-") $("zoom-out-button").click();
+  else if (event.key === "0") setView(identityView());
+  else if (event.key.toLowerCase() === "f") toggleFullscreen();
+});
+
+// In fullscreen the HUD fades out when idle and returns on movement.
+let hudIdleTimer = null;
+function wakeHud() {
+  stage.classList.remove("hud-idle");
+  clearTimeout(hudIdleTimer);
+  if (document.fullscreenElement) {
+    hudIdleTimer = setTimeout(() => stage.classList.add("hud-idle"), 2800);
+  }
+}
+stage.addEventListener("pointermove", wakeHud);
+stage.addEventListener("pointerdown", wakeHud);
+document.addEventListener("fullscreenchange", wakeHud);
 
 let lastDrawnAt = 0;
 let frameSamples = [];
