@@ -5,6 +5,30 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.8.2] — 2026-12-18
+
+Chủ vườn quan sát thấy vài con vật lắc đầu tại chỗ như bị đơ, và cáo
+đổi mục tiêu liên tục khi săn. Cả hai đều là lỗi thật của mô phỏng.
+
+### Fixed
+
+- **Lắc đầu tại chỗ**: ngưỡng "xa nhà quá 6 ô thì quay về" là một
+  ranh giới cứng — con vật đứng đúng ranh giới bị hai lệnh "về nhà"
+  và "lang thang" giành nhau mỗi khung hình, đầu quay qua quay lại
+  (đo được 1.642 lần đổi hướng trong 120 giây). Nay có vùng trễ:
+  xa quá 7 ô mới về, về trong 4,5 ô mới thôi. Kèm theo: tới đích thì
+  giảm tốc và dừng hẳn trong vùng chết thay vì vượt điểm đích mỗi
+  khung, trượt dọc bờ biển thay vì nảy ngược, và chỉ quay đầu khi
+  vận tốc ngang đủ rõ.
+- **Cáo đổi mục tiêu liên tục**: trước đây mỗi khung hình cáo chọn
+  lại con mồi gần nhất, nên hai con mồi ngang khoảng cách làm cáo
+  đổi ý xoành xoạch. Nay cáo khóa mục tiêu: giữ con mồi đã chọn tới
+  khi bắt được, nó biến mất, chạy quá xa, hết 20 giây, hoặc có con
+  khác gần hơn hẳn (dưới 55% khoảng cách). Cư dân cũng giữ bụi quả
+  đang ăn thay vì nhảy qua lại giữa hai bụi.
+- Test hồi quy đo thật 120 giây mô phỏng: số lần đổi hướng tối đa
+  của một con vật và số lần cáo đổi mục tiêu đều bị chặn.
+
 ## [0.8.1] — 2026-12-18
 
 ### Fixed

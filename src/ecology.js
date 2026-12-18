@@ -113,22 +113,47 @@ export function createEcosystem(world) {
 function steer(agent, tx, ty, speed, dt) {
   const dx = tx - agent.x;
   const dy = ty - agent.y;
-  const dist = Math.hypot(dx, dy) || 1;
-  agent.vx = (dx / dist) * speed;
-  agent.vy = (dy / dist) * speed;
-  agent.x += agent.vx * dt;
-  agent.y += agent.vy * dt;
-  if (Math.abs(agent.vx) > 0.05) agent.facingRight = agent.vx > 0;
+  const dist = Math.hypot(dx, dy);
+  // Arrive behaviour (v0.8.2): ease off near the target and stop
+  // inside a deadzone, instead of overshooting the point every frame
+  // and flipping facing left-right like a broken toy.
+  if (dist < 0.12) {
+    agent.vx = 0;
+    agent.vy = 0;
+    agent.lastDx = 0;
+    agent.lastDy = 0;
+    return dist;
+  }
+  const eased = speed * Math.min(1, dist / 1.2);
+  agent.vx = (dx / dist) * eased;
+  agent.vy = (dy / dist) * eased;
+  agent.lastDx = agent.vx * dt;
+  agent.lastDy = agent.vy * dt;
+  agent.x += agent.lastDx;
+  agent.y += agent.lastDy;
+  if (Math.abs(agent.vx) > 0.35) agent.facingRight = agent.vx > 0;
   return dist;
 }
 
 function keepInHabitat(eco, agent, aquatic) {
   const ok = aquatic ? isWater : isLand;
   if (!ok(eco.world, agent.x, agent.y)) {
-    // Bounce back toward home/den rather than leaving the habitat.
-    agent.x -= agent.vx * 0.05;
-    agent.y -= agent.vy * 0.05;
-    agent.wanderAngle += Math.PI * 0.75;
+    // Slide along the coast (v0.8.2): undo the step, then keep
+    // whichever axis still stays in habitat. Bouncing straight back
+    // made animals shake in place at the shoreline.
+    agent.x -= agent.lastDx || 0;
+    agent.y -= agent.lastDy || 0;
+    if (ok(eco.world, agent.x + (agent.lastDx || 0), agent.y)) {
+      agent.x += agent.lastDx || 0;
+    } else if (ok(eco.world, agent.x, agent.y + (agent.lastDy || 0))) {
+      agent.y += agent.lastDy || 0;
+    } else if (eco.time - (agent.lastTurnAt ?? -1) > 0.8) {
+      // Turn away at most once per 0.8s: turning every step while
+      // wedged in a coastal corner spun the heading (and the head)
+      // back and forth in place.
+      agent.lastTurnAt = eco.time;
+      agent.wanderAngle += Math.PI * 0.75;
+    }
   }
   agent.x = Math.min(eco.world.width - 0.4, Math.max(0.4, agent.x));
   agent.y = Math.min(eco.world.height - 0.4, Math.max(0.4, agent.y));
@@ -251,6 +276,19 @@ export function stepEcosystem(eco, dt, env = {}) {
           bestDist = d;
         }
       }
+      // Stick with the current bush unless another is much closer,
+      // so animals do not ping-pong between two bushes.
+      if (
+        animal.target &&
+        animal.target.amount >= 0.15 &&
+        animal.target.aquatic === animal.aquatic
+      ) {
+        const curDist = Math.hypot(animal.target.x - animal.x, animal.target.y - animal.y);
+        if (best && curDist < bestDist * 1.4) {
+          best = animal.target;
+          bestDist = curDist;
+        }
+      }
       if (best) {
         animal.target = best;
         if (bestDist < 0.85) {
@@ -276,8 +314,14 @@ export function stepEcosystem(eco, dt, env = {}) {
     animal.state = "wander";
     animal.wanderAngle += (rng() - 0.5) * dt * 2.4;
     const homeDist = Math.hypot(animal.homeX - animal.x, animal.homeY - animal.y);
-    const tx = homeDist > 6 ? animal.homeX : animal.x + Math.cos(animal.wanderAngle) * 3;
-    const ty = homeDist > 6 ? animal.homeY : animal.y + Math.sin(animal.wanderAngle) * 3;
+    // Hysteresis (v0.8.2): head home past 7 cells, stop returning
+    // inside 4.5. A single 6-cell threshold made animals standing on
+    // the boundary flip between "go home" and "wander" every frame,
+    // shaking their heads in place.
+    if (homeDist > 7) animal.returningHome = true;
+    if (homeDist < 4.5) animal.returningHome = false;
+    const tx = animal.returningHome ? animal.homeX : animal.x + Math.cos(animal.wanderAngle) * 3;
+    const ty = animal.returningHome ? animal.homeY : animal.y + Math.sin(animal.wanderAngle) * 3;
     steer(animal, tx, ty, 0.85 * factors.preyActivity, dt);
     keepInHabitat(eco, animal, animal.aquatic);
   }
@@ -287,6 +331,7 @@ export function stepEcosystem(eco, dt, env = {}) {
       predator.napIn -= dt;
       if (predator.napIn <= 0) {
         predator.state = "prowl";
+    predator.lockedTarget = null;
         predator.hunger = 0.55;
       }
       continue;
@@ -304,6 +349,23 @@ export function stepEcosystem(eco, dt, env = {}) {
           targetDist = d;
         }
       }
+      // Target lock (v0.8.2): a fox commits to its prey. Keep the
+      // locked animal unless it vanished, escaped far away, the lock
+      // timed out, or another prey is dramatically closer — picking
+      // the nearest every frame made predators swap targets wildly.
+      const locked = predator.lockedTarget;
+      if (locked && !locked.aquatic && locked.state !== "gone") {
+        const lockedDist = Math.hypot(locked.x - predator.x, locked.y - predator.y);
+        predator.lockIn = (predator.lockIn || 0) - dt;
+        if (lockedDist < 18 && predator.lockIn > 0 && targetDist > lockedDist * 0.55) {
+          target = locked;
+          targetDist = lockedDist;
+        }
+      }
+      if (target && target !== predator.lockedTarget) {
+        predator.lockedTarget = target;
+        predator.lockIn = 20;
+      }
       if (target) {
         predator.state = "hunt";
         steer(predator, target.x, target.y, 2.95 * (factors.isNight ? 1.12 : factors.raining ? 0.85 : 1), dt);
@@ -316,6 +378,7 @@ export function stepEcosystem(eco, dt, env = {}) {
           predator.hunger = 0.05;
           predator.state = "nap";
           predator.napIn = 26;
+          predator.lockedTarget = null;
           eco.catches++;
         }
         continue;

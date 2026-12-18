@@ -71,3 +71,30 @@ test("the island clock flows, wraps, and pauses", async () => {
   assert.equal(advanceHour(12, 600, 60, true), 12, "paused means frozen");
   assert.ok(Math.abs(advanceHour(12, 10, 60) - 22) < 1e-9, "x60 fast-forwards");
 });
+
+test("animals do not shake in place and predators commit to prey", () => {
+  const eco = createEcosystem(generateWorld("bánh mì 26"));
+  const flips = new Map(eco.prey.map((p) => [p, 0]));
+  const prevFacing = new Map(eco.prey.map((p) => [p, p.facingRight]));
+  const switches = new Map(eco.predators.map((p) => [p, 0]));
+  const prevLock = new Map(eco.predators.map((p) => [p, null]));
+  for (let i = 0; i < 2400; i++) {
+    stepEcosystem(eco, 0.05, { hour: 12 });
+    for (const p of eco.prey) {
+      if (p.facingRight !== prevFacing.get(p)) {
+        flips.set(p, flips.get(p) + 1);
+        prevFacing.set(p, p.facingRight);
+      }
+    }
+    for (const p of eco.predators) {
+      if (p.lockedTarget && prevLock.get(p) && p.lockedTarget !== prevLock.get(p)) {
+        switches.set(p, switches.get(p) + 1);
+      }
+      if (p.lockedTarget) prevLock.set(p, p.lockedTarget);
+    }
+  }
+  const worstFlips = Math.max(...flips.values());
+  assert.ok(worstFlips < 90, `no head-shaking: worst facing flips ${worstFlips} in 120s`);
+  const totalSwitches = [...switches.values()].reduce((a, b) => a + b, 0);
+  assert.ok(totalSwitches <= eco.catches + 4, `predators commit: ${totalSwitches} switches, ${eco.catches} catches`);
+});
