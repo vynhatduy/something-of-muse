@@ -55,8 +55,11 @@ chạy offline sau lần tải đầu.
 - **Ba loài sinh vật** sống đúng quần xã có thật trên đảo, đi dạo quanh
   nhà của chúng, mỗi loài một tập tính, một món ăn, một tiếng gọi.
 - **Ngày và đêm** theo giờ thật của người xem: kéo thanh trượt để tua
-  thời gian, xem mặt trời lặn, sao và chòm sao riêng của đảo hiện ra,
-  đom đóm bay trong rừng, mưa rào nếu đảo hôm đó có mưa.
+  thời gian. Mặt trời và mặt trăng không nằm ở phông nền — chúng là
+  quả cầu 3D treo bằng dây ở tiền cảnh như đèn trên mô hình diorama,
+  đung đưa nhẹ và đổ bóng xuống đảo, vì đảo nhìn từ trên xuống thì
+  mặt trời ở phông sau sẽ lệch góc nhìn. Đêm xuống có sao, chòm sao
+  riêng của đảo và đom đóm trong rừng; đảo nào có mưa rào thì mưa thật.
 - **Nhạc của đảo**: thang âm ngũ cung, nhịp và mô-típ riêng cho từng
   đảo, phát bằng Web Audio API. Không file âm thanh nào cả.
 - **Poster**: tải đảo về dạng PNG, hoặc SVG gọn nhẹ để in, làm hình nền,

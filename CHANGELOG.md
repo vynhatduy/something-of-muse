@@ -5,6 +5,34 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.4.0] — 2026-12-18
+
+Chủ vườn góp ý về góc nhìn: đảo nhìn từ trên xuống mà mặt trời,
+mặt trăng lại nằm ở phông nền phía sau thì "hơi lệch, khá là khó
+chịu" — và đề xuất treo chúng lên dạng 3D thay vì làm phông nền.
+Đúng là lệch thật. Bản này đổi hẳn cách dựng cảnh.
+
+### Changed
+
+- **Mặt trời/mặt trăng treo 3D như đèn trên mô hình diorama**:
+  không còn là đĩa phẳng ở phông trời phía sau đảo. Giờ chúng là
+  quả cầu có khối ở tiền cảnh — gradient lệch tâm sáng, viền sáng,
+  điểm lấp lánh — treo bằng dây từ trần khung hình xuống một vòng
+  nhỏ trên đỉnh cầu, đung đưa nhẹ như con lắc (điểm neo dây trễ pha
+  so với quả cầu như vật thật), kèm hai ngôi sao nhỏ treo hai bên
+  kiểu mobile trang trí (từ mức Trung bình trở lên).
+- **Bóng và vệt sáng trên đảo**: quả cầu đổ bóng elip xuống mặt đảo
+  và trượt theo giờ trong ngày, kèm vệt sáng ấm (ban ngày) hoặc
+  lạnh (ban đêm) quanh bóng — chi tiết bán đứng chiều sâu: đèn ở
+  trên mô hình, bóng rơi xuống mô hình.
+- **Bề mặt quả cầu**: mặt trời có hạt granulation ấm và tia corona
+  quay chậm; mặt trăng có hố va chạm viền sáng và vùng tối
+  terminator chuyển dần. Mức đồ họa càng cao chi tiết càng dày,
+  mức Thấp vẫn giữ quả cầu + dây + bóng để góc nhìn không lệch.
+- Vị trí quả cầu là hàm thuần `celestialPosition(hour, …)` có test:
+  trưa treo cao nhất, nửa đêm là mặt trăng, con lắc thật sự đung đưa,
+  và quả cầu luôn nằm trong khung hình.
+
 ## [0.3.2] — 2026-12-18
 
 ### Fixed

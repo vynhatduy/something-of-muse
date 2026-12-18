@@ -127,3 +127,22 @@ test("every browser module URL carries the release version (no stale cache mix)"
   assert.ok(html.includes(`styles.css?v=${pkg.version}`));
   assert.ok(html.includes(`v${pkg.version}`), "eyebrow shows the release version");
 });
+
+test("the hanging sun/moon: noon highest, midnight is the moon, pendulum sways", async () => {
+  const { celestialPosition } = await import("../src/render.js");
+  const morning = celestialPosition(8, 1320, 950, 0);
+  const noon = celestialPosition(12, 1320, 950, 0);
+  const evening = celestialPosition(17, 1320, 950, 0);
+  const midnight = celestialPosition(0, 1320, 950, 0);
+  assert.ok(noon.isDay && midnight.isDay === false);
+  assert.ok(noon.y < morning.y && noon.y < evening.y, "noon hangs highest");
+  assert.ok(morning.x < noon.x && noon.x < evening.x, "the lamp travels east to west");
+  for (const body of [morning, noon, evening, midnight]) {
+    assert.ok(body.x > 0 && body.x < 1320 && body.y > 0 && body.y < 950);
+    assert.ok(body.radius > 0);
+    assert.ok(body.shadowY > body.y, "shadow falls below the lamp, onto the island");
+  }
+  const swayA = celestialPosition(12, 1320, 950, 0);
+  const swayB = celestialPosition(12, 1320, 950, 2.4);
+  assert.notEqual(Math.round(swayA.x), Math.round(swayB.x), "the pendulum actually sways");
+});

@@ -401,50 +401,43 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0, quality = QUALITY_L
     ctx.restore();
   }
 
-  // Sun by day, moon by night, both with a soft halo.
-  const dayT = (hour - 6) / 12;
-  const isDay = dayT >= 0 && dayT <= 1;
-  const arcT = isDay ? dayT : ((hour + 6) % 24) / 12;
-  const bodyX = (0.08 + arcT * 0.84) * W;
-  const bodyY = (0.32 - Math.sin(arcT * Math.PI) * 0.25) * H;
-  ctx.save();
-  const halo = ctx.createRadialGradient(bodyX, bodyY, 4, bodyX, bodyY, isDay ? 150 : 100);
-  halo.addColorStop(0, isDay ? "rgba(255,217,61,0.5)" : "rgba(207,232,255,0.35)");
-  halo.addColorStop(1, "rgba(255,217,61,0)");
-  ctx.fillStyle = halo;
-  ctx.fillRect(bodyX - 160, bodyY - 160, 320, 320);
-  if (isDay && quality.sunRays) {
-    // Slowly turning light rays, barely there.
-    ctx.translate(bodyX, bodyY);
-    ctx.rotate(seconds * 0.02);
-    ctx.fillStyle = "rgba(255,230,150,0.10)";
-    for (let i = 0; i < 8; i++) {
-      ctx.rotate(Math.PI / 4);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(120, -9);
-      ctx.lineTo(120, 9);
-      ctx.fill();
-    }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-  }
-  ctx.fillStyle = isDay ? "#ffd93d" : "#f1faee";
-  ctx.shadowColor = isDay ? "#ffd93d" : "#cfe8ff";
-  ctx.shadowBlur = isDay ? 42 : 24;
-  ctx.beginPath();
-  ctx.arc(bodyX, bodyY, isDay ? 27 : 20, 0, Math.PI * 2);
-  ctx.fill();
-  if (!isDay) {
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = sky.top;
-    ctx.beginPath();
-    ctx.arc(bodyX + 10, bodyY - 5, 17, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
+  // The sun/moon is NOT part of the sky backdrop (v0.4.0, garden
+  // owner's critique): the island is seen from above, so a flat sun
+  // behind it broke the perspective. Instead it hangs in the
+  // foreground like a lamp over a diorama — a shaded 3D sphere on a
+  // string, swaying gently, casting a shadow onto the island below.
+  // Its ground shadow and light pool are painted right after the
+  // terrain; the sphere itself is drawn near the end of the frame.
+  const celestial = celestialPosition(hour, W, H, seconds);
 
   // The painted island.
   ctx.drawImage(terrainLayer(world, W, Math.round(mapH), quality), 0, mapTop);
+
+  // Light pool and the hanging sphere's shadow on the island plane.
+  // This is what sells the diorama depth: the lamp is above the model,
+  // so its shadow lands on the model and slides as the day passes.
+  ctx.save();
+  const pool = ctx.createRadialGradient(
+    celestial.shadowX, celestial.shadowY, 4,
+    celestial.shadowX, celestial.shadowY, celestial.radius * 7,
+  );
+  pool.addColorStop(0, celestial.isDay ? "rgba(255,224,150,0.20)" : "rgba(190,215,255,0.13)");
+  pool.addColorStop(1, "rgba(255,224,150,0)");
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, mapTop, W, mapH);
+  if (quality.softShadows) {
+    ctx.shadowColor = "rgba(24,36,24,0.5)";
+    ctx.shadowBlur = celestial.radius * 0.9;
+  }
+  ctx.fillStyle = celestial.isDay ? "rgba(70,52,24,0.20)" : "rgba(16,24,48,0.26)";
+  ctx.beginPath();
+  ctx.ellipse(
+    celestial.shadowX, celestial.shadowY,
+    celestial.radius * 1.55, celestial.radius * 0.62,
+    0, 0, Math.PI * 2,
+  );
+  ctx.fill();
+  ctx.restore();
 
   // Animated water: drifting sparkles and breathing shore foam.
   ctx.save();
@@ -595,6 +588,9 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0, quality = QUALITY_L
     ctx.restore();
   }
 
+  // The hanging sun/moon, in front of the island it lights.
+  drawHangingCelestial(ctx, celestial, quality, seconds, sky.dark);
+
   // Soft clouds with shaded bellies.
   for (const cloud of world.sky.clouds) {
     const cx = (((cloud.x + seconds * cloud.speed) % 1.25) - 0.12) * W;
@@ -673,6 +669,204 @@ function grainTile() {
   gtx.putImageData(image, 0, 0);
   return grainCanvas;
 }
+
+/**
+ * Where the hanging sun/moon is, as a pure function of the hour.
+ * Exported for tests: noon must hang highest, midnight is the moon,
+ * and the pendulum sway must actually move it.
+ */
+export function celestialPosition(hour, W, H, seconds = 0) {
+  const dayT = (hour - 6) / 12;
+  const isDay = dayT >= 0 && dayT <= 1;
+  const arcT = isDay ? dayT : ((hour + 6) % 24) / 12;
+  const altitude = Math.sin(arcT * Math.PI);
+  const scale = W / 1320;
+  const sway = Math.sin(seconds * 0.65) * 11 * scale;
+  const x = (0.1 + arcT * 0.8) * W + sway;
+  const y = (0.3 - altitude * 0.19) * H + Math.cos(seconds * 0.65) * 3 * scale;
+  const radius = (isDay ? 35 : 28) * scale * (0.9 + altitude * 0.18);
+  return {
+    isDay,
+    arcT,
+    altitude,
+    x,
+    y,
+    radius,
+    // The string's ceiling anchor lags the sway, like a real pendulum.
+    anchorX: x - sway * 1.7,
+    anchorY: -6,
+    // Shadow projected onto the island plane below the lamp, sliding
+    // opposite the light as the arc progresses.
+    shadowX: x + (0.5 - arcT) * W * 0.09,
+    shadowY: H * 0.66,
+  };
+}
+
+function drawHangingCelestial(ctx, body, quality, seconds, darkness) {
+  const { x, y, radius: r, isDay } = body;
+  ctx.save();
+
+  // Corona rays behind the sun (quality permitting).
+  if (isDay && quality.sunRays) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(seconds * 0.03);
+    ctx.fillStyle = "rgba(255,226,140,0.13)";
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.beginPath();
+      ctx.moveTo(r * 0.7, -r * 0.16);
+      ctx.lineTo(r * 2.5, 0);
+      ctx.lineTo(r * 0.7, r * 0.16);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Halo.
+  const halo = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 4.2);
+  halo.addColorStop(0, isDay ? "rgba(255,217,61,0.42)" : "rgba(207,232,255,0.3)");
+  halo.addColorStop(1, "rgba(255,217,61,0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - r * 4.2, y - r * 4.2, r * 8.4, r * 8.4);
+
+  // The string, from the ceiling to a little ring on top of the sphere.
+  ctx.strokeStyle = darkness > 0.3 ? "rgba(230,238,248,0.55)" : "rgba(70,60,45,0.55)";
+  ctx.lineWidth = Math.max(1, r * 0.045);
+  ctx.beginPath();
+  ctx.moveTo(body.anchorX, body.anchorY);
+  ctx.quadraticCurveTo(
+    (body.anchorX + x) / 2 + Math.sin(seconds * 0.65) * r * 0.12,
+    (body.anchorY + y) / 2,
+    x,
+    y - r - r * 0.16,
+  );
+  ctx.stroke();
+  // Ceiling mount.
+  ctx.fillStyle = darkness > 0.3 ? "rgba(230,238,248,0.8)" : "rgba(70,60,45,0.8)";
+  ctx.beginPath();
+  ctx.ellipse(body.anchorX, 2, r * 0.34, r * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Ring.
+  ctx.strokeStyle = isDay ? "#c98a2d" : "#8fa6ba";
+  ctx.lineWidth = Math.max(1.2, r * 0.07);
+  ctx.beginPath();
+  ctx.arc(x, y - r - r * 0.08, r * 0.14, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Two tiny star charms hanging beside the sphere, mobile-style.
+  if (quality.id !== "low") {
+    for (const side of [-1, 1]) {
+      const charmSway = Math.sin(seconds * 0.9 + side * 2.1) * r * 0.16;
+      const charmX = x + side * r * 2.1 + charmSway;
+      const charmY = y - r * 1.15 + Math.cos(seconds * 0.9 + side) * r * 0.08;
+      ctx.strokeStyle = darkness > 0.3 ? "rgba(230,238,248,0.4)" : "rgba(70,60,45,0.4)";
+      ctx.lineWidth = Math.max(0.8, r * 0.03);
+      ctx.beginPath();
+      ctx.moveTo(body.anchorX + side * r * 0.8, body.anchorY);
+      ctx.lineTo(charmX, charmY - r * 0.3);
+      ctx.stroke();
+      drawStarCharm(ctx, charmX, charmY, r * 0.3, isDay ? "#f4b942" : "#ffe8a3");
+    }
+  }
+
+  // The sphere: offset-highlight radial gradient is what makes it
+  // read as a ball instead of a disc.
+  const sphere = ctx.createRadialGradient(
+    x - r * 0.38, y - r * 0.42, r * 0.12,
+    x, y, r * 1.08,
+  );
+  if (isDay) {
+    sphere.addColorStop(0, "#fff8c9");
+    sphere.addColorStop(0.42, "#ffd93d");
+    sphere.addColorStop(0.78, "#f6a93b");
+    sphere.addColorStop(1, "#dd7e26");
+  } else {
+    sphere.addColorStop(0, "#ffffff");
+    sphere.addColorStop(0.45, "#e6eef6");
+    sphere.addColorStop(0.8, "#b9c9da");
+    sphere.addColorStop(1, "#8299b1");
+  }
+  ctx.fillStyle = sphere;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Surface detail, clipped to the sphere.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.clip();
+  if (isDay) {
+    // Granulation: deterministic warm speckles.
+    const speckles = Math.round(46 * quality.textureDensity);
+    for (let i = 0; i < speckles; i++) {
+      const angle = hash2(i, 3, 211) * Math.PI * 2;
+      const dist = Math.sqrt(hash2(i, 5, 223)) * r * 0.92;
+      ctx.fillStyle = `rgba(214,120,32,${0.1 + hash2(i, 7, 227) * 0.16})`;
+      ctx.beginPath();
+      ctx.arc(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist, r * (0.05 + hash2(i, 11, 229) * 0.09), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Craters with a lit rim, then a soft terminator shadow.
+    const craters = [
+      [-0.34, -0.18, 0.2], [0.18, 0.3, 0.26], [0.42, -0.34, 0.15],
+      [-0.08, 0.52, 0.13], [0.52, 0.12, 0.11], [-0.52, 0.3, 0.12],
+    ];
+    for (const [dx, dy, cr] of craters) {
+      ctx.fillStyle = "rgba(130,153,177,0.5)";
+      ctx.beginPath();
+      ctx.arc(x + dx * r, y + dy * r, cr * r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = Math.max(1, r * 0.035);
+      ctx.beginPath();
+      ctx.arc(x + dx * r, y + dy * r, cr * r, Math.PI * 0.9, Math.PI * 1.7);
+      ctx.stroke();
+    }
+    const terminator = ctx.createLinearGradient(x - r, y, x + r, y);
+    terminator.addColorStop(0.55, "rgba(40,58,86,0)");
+    terminator.addColorStop(1, "rgba(40,58,86,0.38)");
+    ctx.fillStyle = terminator;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // Specular highlight.
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.38, y - r * 0.44, r * 0.17, r * 0.1, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Rim light on the lit edge.
+  ctx.strokeStyle = isDay ? "rgba(255,244,190,0.85)" : "rgba(240,248,255,0.8)";
+  ctx.lineWidth = Math.max(1.2, r * 0.05);
+  ctx.beginPath();
+  ctx.arc(x, y, r - ctx.lineWidth / 2, Math.PI * 0.95, Math.PI * 1.62);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawStarCharm(ctx, cx, cy, r, color) {
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = r * 0.7;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+    const dist = i % 2 === 0 ? r : r * 0.45;
+    const px = cx + Math.cos(angle) * dist;
+    const py = cy + Math.sin(angle) * dist;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
 
 function drawCreature(ctx, species, cx, cy, unit, facingRight) {
   const dir = facingRight ? 1 : -1;
