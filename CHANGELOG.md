@@ -5,6 +5,50 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.2.0] — 2026-12-18
+
+Chủ vườn vào xem bản 0.1.0 và nhận xét: "cũng gì và này nọ đấy,
+nhưng đồ họa hơi kém một chút". Đúng. Bản này vẽ lại toàn bộ hòn đảo
+theo phong cách tranh màu nước — và theo luật 2, **không một hòn đảo
+nào đổi hình dạng**: golden test của hạt giống `muse` vẫn xanh nguyên,
+chỉ có cách vẽ thay đổi.
+
+### Changed
+
+- **Địa hình vẽ như tranh, không còn ô vuông** (`src/render.js`):
+  màu các quần xã được trộn song tuyến tính giữa tâm các ô, tọa độ lấy
+  mẫu bị uốn cong bằng sóng mượt (domain warping) để đường bờ biển và
+  ranh giới rừng–cỏ uốn lượn tự nhiên, rồi làm mềm bằng một kernel
+  trung bình quanh điểm lấy mẫu. Độ cao quyết định độ sáng và đổ bóng
+  sườn núi hướng tây bắc (hillshade) nên núi có khối, biển sâu dần xa
+  bờ, và một dải bọt sóng chạy đúng theo mực nước. Địa hình được vẽ
+  sẵn một lần cho mỗi thế giới vào canvas ẩn; mỗi khung hình chỉ còn
+  hoạt họa ánh sáng, nước, cây, sinh vật, mây và chim.
+- **Chất liệu từng quần xã**: cỏ có lá, cồn cát có sống cát cong,
+  núi đá có vết nứt, tuyết lấp lánh, đầm lầy có lá sen, bãi cát có
+  hạt cát, rừng có bóng cây bụi — đặt bằng hash tất định, không dùng
+  `Math.random()`.
+- **Cây có thân, bóng đổ và tán bốn lớp** sáng–tối; sinh vật to hơn,
+  có đuôi, chân, má hồng và nụ cười; hoa năm cánh; mặt trời có quầng
+  sáng và tia nắng quay chậm; mây mềm có bụng đổ bóng; chim bay qua
+  bầu trời ban ngày; nước lấp lánh và bọt bờ "thở" theo sóng;
+  viền tối nhẹ (vignette) ôm đảo vào khung. Canvas tăng độ phân giải
+  lên 1320×950.
+- **Poster SVG cũng được vẽ mềm** (`src/svg.js`): các hình chữ nhật
+  quần xã được làm mờ trong một clip nên bờ biển cong như bản canvas,
+  cây có hai lớp tán, thêm vignette. Poster mẫu `examples/muse.svg`
+  đã vẽ lại.
+- **Trang web trau chuốt hơn**: tiêu đề chuyển sắc xanh rừng–xanh biển,
+  nền có họa tiết chấm nhẹ, thẻ sinh vật nhấc lên khi di chuột
+  (vẫn tôn trọng `prefers-reduced-motion`).
+
+### Added
+
+- **Test cho lớp vẽ** (`tests/render.test.js`, tổng 14 test): lấy mẫu
+  màu địa hình tất định và trong gam màu, màu chuyển mượt giữa các
+  điểm kề nhau (không còn nhảy màu kiểu ô vuông), trộn màu đúng hai
+  đầu mút, hash chất liệu ổn định và phân tán đều.
+
 ## [0.1.0] — 2026-12-18
 
 Phiên bản đầu tiên. Duy tạo repo trống `vynhatduy/something-of-muse`,

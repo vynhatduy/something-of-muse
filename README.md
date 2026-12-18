@@ -45,7 +45,10 @@ chạy offline sau lần tải đầu.
 - **Địa hình** sinh bằng nhiễu fractal, mực nước biển chọn theo phân vị
   nên hạt giống nào cũng cho đảo đẹp: bãi cát, đồng cỏ, rừng, đầm lầy,
   cồn cát, núi đá, đỉnh tuyết, và một vành biển bao quanh không bao giờ
-  chạm khung hình.
+  chạm khung hình. Từ bản 0.2.0 đảo được vẽ như tranh màu nước —
+  bờ biển uốn cong, núi đổ bóng sườn, bọt sóng chạy theo mực nước,
+  mỗi quần xã một chất liệu riêng — thay vì các ô vuông phẳng của
+  bản đầu. Hình dạng đảo không đổi, chỉ cách vẽ đẹp hơn.
 - **Sáu bảng màu** được tuyển chọn sẵn — bình minh san hô, rừng ngọc
   lục bảo, hoàng hôn hổ phách, anh đào mùa xuân, đêm chàm đom đóm,
   trăng trên sa mạc. Hạt giống chọn bảng màu cho đảo của nó.
@@ -74,7 +77,7 @@ Kiến trúc, nói ngắn gọn:
 | --- | --- |
 | `src/prng.js` | Băm hạt giống, các dòng RNG tất định |
 | `src/world.js` | Lõi thuần: hạt giống → thế giới |
-| `src/render.js` | Vẽ đảo lên canvas, ngày–đêm, sinh vật đi dạo |
+| `src/render.js` | Vẽ đảo như tranh màu nước lên canvas, ngày–đêm, sinh vật đi dạo |
 | `src/audio.js` | Nhạc nền sinh bằng Web Audio |
 | `src/svg.js` | Xuất poster SVG (dùng chung cho web và CLI) |
 | `src/app.js` | Lớp vỏ trình duyệt: URL, nút bấm, tải file |

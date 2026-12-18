@@ -1,8 +1,21 @@
 // Canvas renderer: the impure shell around the pure world.
 //
-// Everything animated here (waves, clouds, wandering creatures, fireflies)
-// is derived from the world's stored phases plus the clock, so the island
-// itself never changes — only the light on it does.
+// v0.2.0 repainted the island. The world data did not change at all —
+// the same seed still grows the same island (see RULES.md rule 2) —
+// but the terrain is now rendered as a smooth painted surface instead
+// of flat square tiles:
+//
+//   * biome colours are bilinearly blended between cell centres, so
+//     coastlines curve instead of stair-stepping;
+//   * elevation drives shading and a NW hillshade, so mountains have
+//     relief and the sea deepens away from shore;
+//   * a foam band follows the exact waterline;
+//   * each biome gets hand-placed texture (grass blades, dune arcs,
+//     rock cracks, snow sparkle, lily pads) from a deterministic hash.
+//
+// The painted terrain is pre-rendered once per world into an offscreen
+// canvas; each frame only animates light, water, trees, creatures,
+// clouds and birds on top of it.
 
 import { BIOMES } from "./world.js";
 
@@ -18,15 +31,21 @@ const SKY = [
   { hour: 24, top: "#0b1026", horizon: "#1d2a4a", dark: 0.62 },
 ];
 
-function hexToRgb(hex) {
+export function hexToRgb(hex) {
   const n = parseInt(hex.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function mix(a, b, t) {
-  const ca = hexToRgb(a);
-  const cb = hexToRgb(b);
-  return `rgb(${ca.map((v, i) => Math.round(v + (cb[i] - v) * t)).join(",")})`;
+export function mixRgb(a, b, t) {
+  return a.map((v, i) => v + (b[i] - v) * t);
+}
+
+function rgbString([r, g, b], alpha = 1) {
+  return `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${alpha})`;
+}
+
+function mixHex(a, b, t) {
+  return rgbString(mixRgb(hexToRgb(a), hexToRgb(b), t));
 }
 
 function skyAt(hour) {
@@ -36,39 +55,264 @@ function skyAt(hour) {
       const next = SKY[i];
       const t = (hour - prev.hour) / (next.hour - prev.hour);
       return {
-        top: mix(prev.top, next.top, t),
-        horizon: mix(prev.horizon, next.horizon, t),
+        top: mixHex(prev.top, next.top, t),
+        horizon: mixHex(prev.horizon, next.horizon, t),
         dark: prev.dark + (next.dark - prev.dark) * t,
       };
     }
   }
-  return SKY[0];
+  return { top: SKY[0].top, horizon: SKY[0].horizon, dark: SKY[0].dark };
 }
 
-function shade(hex, factor) {
-  const [r, g, b] = hexToRgb(hex);
-  const apply = (v) =>
-    Math.max(0, Math.min(255, Math.round(factor >= 0 ? v + (255 - v) * factor : v * (1 + factor))));
-  return `rgb(${apply(r)},${apply(g)},${apply(b)})`;
+// Deterministic 2D hash for texture placement. Render-only: it never
+// feeds back into world generation, so islands cannot change shape.
+export function hash2(x, y, salt = 0) {
+  let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(salt | 0, 974634211);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+
+function clampCell(world, x, y) {
+  const cx = Math.max(0, Math.min(world.width - 1, x));
+  const cy = Math.max(0, Math.min(world.height - 1, y));
+  return cy * world.width + cx;
+}
+
+/** Bilinear elevation at fractional cell coordinates. */
+export function elevationAt(world, gx, gy) {
+  const x0 = Math.floor(gx - 0.5);
+  const y0 = Math.floor(gy - 0.5);
+  const fx = gx - 0.5 - x0;
+  const fy = gy - 0.5 - y0;
+  let elevation = 0;
+  for (const [dx, dy, weight] of [
+    [0, 0, (1 - fx) * (1 - fy)],
+    [1, 0, fx * (1 - fy)],
+    [0, 1, (1 - fx) * fy],
+    [1, 1, fx * fy],
+  ]) {
+    elevation += world.elevation[clampCell(world, x0 + dx, y0 + dy)] * weight;
+  }
+  return elevation;
+}
+
+/**
+ * The painted colour of the terrain at fractional cell coordinates
+ * (gx, gy). Pure and DOM-free so tests can verify the smoothing, and
+ * tools can rasterise a preview without a browser.
+ */
+const warpPhaseCache = new WeakMap();
+
+function warpPhase(world) {
+  let phase = warpPhaseCache.get(world);
+  if (phase === undefined) {
+    phase = 0;
+    for (const ch of world.seed) phase += ch.charCodeAt(0) * 0.37;
+    warpPhaseCache.set(world, phase);
+  }
+  return phase;
+}
+
+export function sampleTerrainColor(world, gx, gy) {
+  // Domain warp: bend the sampling coordinates with smooth waves so
+  // biome borders meander like a coastline instead of following the
+  // square grid, then average a small kernel to soften every border
+  // over roughly two cells. The island's data never moves; only the
+  // paint does.
+  const phase = warpPhase(world);
+  const wx = gx + 0.52 * Math.sin(gy * 0.62 + phase) + 0.26 * Math.sin(gy * 1.65 + gx * 0.3);
+  const wy = gy + 0.52 * Math.cos(gx * 0.58 + phase * 1.7) + 0.26 * Math.cos(gx * 1.5 + gy * 0.28);
+  let color = [0, 0, 0];
+  for (const [dx, dy, weight] of [
+    [0, 0, 0.36],
+    [0.78, 0, 0.16],
+    [-0.78, 0, 0.16],
+    [0, 0.78, 0.16],
+    [0, -0.78, 0.16],
+  ]) {
+    const sample = sampleRawTerrain(world, wx + dx, wy + dy);
+    color = color.map((v, c) => v + sample[c] * weight);
+  }
+  return color;
+}
+
+function sampleRawTerrain(world, gx, gy) {
+  // Bilinear blend of the four nearest cell centres.
+  const x0 = Math.floor(gx - 0.5);
+  const y0 = Math.floor(gy - 0.5);
+  const fx = gx - 0.5 - x0;
+  const fy = gy - 0.5 - y0;
+  let color = [0, 0, 0];
+  let elevation = 0;
+  for (const [dx, dy, weight] of [
+    [0, 0, (1 - fx) * (1 - fy)],
+    [1, 0, fx * (1 - fy)],
+    [0, 1, (1 - fx) * fy],
+    [1, 1, fx * fy],
+  ]) {
+    const i = clampCell(world, x0 + dx, y0 + dy);
+    const cellColor = hexToRgb(world.palette.colors[world.cells[i]]);
+    color = color.map((v, c) => v + cellColor[c] * weight);
+    elevation += world.elevation[i] * weight;
+  }
+
+  // Elevation shading: high land catches light, deep water darkens.
+  const lift = elevation >= 0 ? elevation * 0.14 : elevation * 0.22;
+  color = color.map((v) => (lift >= 0 ? v + (255 - v) * lift : v * (1 + lift)));
+
+  // Hillshade from the north-west. The gradient comes from the smooth
+  // bilinear elevation field, never from rounded cells, or the shading
+  // would stair-step at every cell border.
+  if (elevation > 0.02) {
+    const d = 0.6;
+    const gradX = elevationAt(world, gx + d, gy) - elevationAt(world, gx - d, gy);
+    const gradY = elevationAt(world, gx, gy + d) - elevationAt(world, gx, gy - d);
+    const shade = Math.max(-0.16, Math.min(0.16, (-gradX - gradY) * 0.5));
+    color = color.map((v) => (shade >= 0 ? v + (255 - v) * shade : v * (1 + shade)));
+  }
+
+  // Foam exactly at the waterline, plus a wet-sand darkening just above it.
+  const foam = Math.max(0, 1 - Math.abs(elevation + 0.004) / 0.032);
+  if (foam > 0) color = mixRgb(color, [255, 252, 240], foam * 0.68);
+  const wet = Math.max(0, 1 - Math.abs(elevation - 0.03) / 0.03);
+  if (wet > 0 && elevation > 0) color = color.map((v) => v * (1 - wet * 0.08));
+
+  // Fine grain so large areas never look like flat vector fills.
+  const grain = (hash2(Math.round(gx * 4), Math.round(gy * 4), 7) - 0.5) * 7;
+  return color.map((v) => Math.max(0, Math.min(255, v + grain)));
+}
+
+// --- pre-rendered painted terrain -----------------------------------------
+
+const terrainCache = new WeakMap();
+
+function terrainLayer(world, width, height) {
+  const cached = terrainCache.get(world);
+  if (cached && cached.width === width && cached.height === height) return cached.canvas;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+
+  // Rasterise the smooth colour field at quarter-cell resolution, then
+  // let the GPU-friendly canvas scaler smooth it the rest of the way.
+  const step = 4; // samples per cell
+  const field = document.createElement("canvas");
+  field.width = world.width * step;
+  field.height = world.height * step;
+  const fieldCtx = field.getContext("2d");
+  const image = fieldCtx.createImageData(field.width, field.height);
+  for (let py = 0; py < field.height; py++) {
+    for (let px = 0; px < field.width; px++) {
+      const [r, g, b] = sampleTerrainColor(world, (px + 0.5) / step, (py + 0.5) / step);
+      const o = (py * field.width + px) * 4;
+      image.data[o] = r;
+      image.data[o + 1] = g;
+      image.data[o + 2] = b;
+      image.data[o + 3] = 255;
+    }
+  }
+  fieldCtx.putImageData(image, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(field, 0, 0, width, height);
+
+  paintBiomeTexture(ctx, world, width / world.width);
+  terrainCache.set(world, { width, height, canvas });
+  return canvas;
+}
+
+function paintBiomeTexture(ctx, world, cell) {
+  ctx.save();
+  ctx.lineCap = "round";
+  for (let y = 0; y < world.height; y++) {
+    for (let x = 0; x < world.width; x++) {
+      const biome = world.cells[y * world.width + x];
+      const cx = (x + 0.5) * cell;
+      const cy = (y + 0.5) * cell;
+      const r1 = hash2(x, y, 11);
+      const r2 = hash2(x, y, 23);
+      const r3 = hash2(x, y, 37);
+      if (biome === "grass" && r1 < 0.75) {
+        // Two or three blades leaning with an imaginary breeze.
+        ctx.strokeStyle = `rgba(46,94,52,${0.25 + r2 * 0.2})`;
+        ctx.lineWidth = Math.max(1, cell * 0.07);
+        for (let b = 0; b < 3; b++) {
+          const bx = cx + (hash2(x, y, 40 + b) - 0.5) * cell * 0.7;
+          const by = cy + (hash2(x, y, 50 + b) - 0.5) * cell * 0.6;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.quadraticCurveTo(bx + cell * 0.06, by - cell * 0.22, bx + cell * 0.16, by - cell * 0.3);
+          ctx.stroke();
+        }
+      } else if (biome === "beach" && r1 < 0.6) {
+        ctx.fillStyle = `rgba(190,155,95,${0.3 + r2 * 0.25})`;
+        ctx.beginPath();
+        ctx.arc(cx + (r2 - 0.5) * cell * 0.7, cy + (r3 - 0.5) * cell * 0.7, cell * 0.06, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (biome === "desert" && r1 < 0.7) {
+        // A dune crest arc.
+        ctx.strokeStyle = `rgba(176,124,54,${0.35 + r2 * 0.2})`;
+        ctx.lineWidth = Math.max(1, cell * 0.08);
+        ctx.beginPath();
+        ctx.arc(cx, cy + cell * 0.35, cell * (0.32 + r2 * 0.2), Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      } else if (biome === "rock" && r1 < 0.65) {
+        // A short crack.
+        ctx.strokeStyle = `rgba(52,46,44,${0.3 + r2 * 0.2})`;
+        ctx.lineWidth = Math.max(1, cell * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(cx - cell * 0.25, cy + (r2 - 0.5) * cell * 0.4);
+        ctx.lineTo(cx, cy + (r3 - 0.5) * cell * 0.4);
+        ctx.lineTo(cx + cell * 0.28, cy + (r1 - 0.5) * cell * 0.4);
+        ctx.stroke();
+      } else if (biome === "snow" && r1 < 0.5) {
+        ctx.fillStyle = `rgba(255,255,255,${0.55 + r2 * 0.4})`;
+        const sx = cx + (r2 - 0.5) * cell * 0.7;
+        const sy = cy + (r3 - 0.5) * cell * 0.7;
+        ctx.beginPath();
+        ctx.arc(sx, sy, cell * 0.07, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (biome === "swamp" && r1 < 0.55) {
+        // Lily pad with a notch.
+        ctx.fillStyle = `rgba(74,124,79,${0.55 + r2 * 0.3})`;
+        ctx.beginPath();
+        ctx.arc(cx + (r2 - 0.5) * cell * 0.5, cy + (r3 - 0.5) * cell * 0.5, cell * 0.2, 0.5, Math.PI * 2 - 0.5);
+        ctx.lineTo(cx, cy);
+        ctx.fill();
+      } else if (biome === "forest" && r1 < 0.4) {
+        // Undergrowth shadow between the trees.
+        ctx.fillStyle = `rgba(24,52,32,${0.16 + r2 * 0.14})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, cell * 0.42, cell * 0.3, r3 * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+// --- frame -----------------------------------------------------------------
 
 export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
   const cell = W / world.width;
   const mapH = world.height * cell;
+  const mapTop = H - mapH;
   const sky = skyAt(((hour % 24) + 24) % 24);
   const seconds = tick / 1000;
 
-  // Sky band above the map is part of the canvas: the island floats in it.
+  // Sky.
   const gradient = ctx.createLinearGradient(0, 0, 0, H);
   gradient.addColorStop(0, sky.top);
-  gradient.addColorStop(0.45, sky.horizon);
+  gradient.addColorStop(0.42, sky.horizon);
   gradient.addColorStop(1, world.palette.colors["deep-sea"]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 
-  // Stars and the world's own constellation, fading in with darkness.
+  // Stars and the world's own constellation.
   if (sky.dark > 0.08) {
     ctx.save();
     for (const star of world.sky.stars) {
@@ -80,9 +324,9 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
       ctx.fill();
     }
     const points = world.sky.constellation.points;
-    ctx.globalAlpha = Math.min(1, sky.dark * 1.4) * 0.8;
+    ctx.globalAlpha = Math.min(1, sky.dark * 1.4) * 0.85;
     ctx.strokeStyle = "#ffe8a3";
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     points.forEach((p, i) => {
       if (i === 0) ctx.moveTo(p.x * W, p.y * H);
@@ -90,79 +334,139 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
     });
     ctx.stroke();
     ctx.fillStyle = "#ffe8a3";
+    ctx.shadowColor = "#ffe8a3";
+    ctx.shadowBlur = 6;
     for (const p of points) {
       ctx.beginPath();
-      ctx.arc(p.x * W, p.y * H, 2.2, 0, Math.PI * 2);
+      ctx.arc(p.x * W, p.y * H, 2.4, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
   }
 
-  // Sun by day, moon by night, both on the same arc.
-  const dayT = (hour - 6) / 12; // 0 at 06:00, 1 at 18:00
+  // Sun by day, moon by night, both with a soft halo.
+  const dayT = (hour - 6) / 12;
   const isDay = dayT >= 0 && dayT <= 1;
   const arcT = isDay ? dayT : ((hour + 6) % 24) / 12;
   const bodyX = (0.08 + arcT * 0.84) * W;
-  const bodyY = (0.34 - Math.sin(arcT * Math.PI) * 0.26) * H;
+  const bodyY = (0.32 - Math.sin(arcT * Math.PI) * 0.25) * H;
   ctx.save();
+  const halo = ctx.createRadialGradient(bodyX, bodyY, 4, bodyX, bodyY, isDay ? 150 : 100);
+  halo.addColorStop(0, isDay ? "rgba(255,217,61,0.5)" : "rgba(207,232,255,0.35)");
+  halo.addColorStop(1, "rgba(255,217,61,0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(bodyX - 160, bodyY - 160, 320, 320);
+  if (isDay) {
+    // Slowly turning light rays, barely there.
+    ctx.translate(bodyX, bodyY);
+    ctx.rotate(seconds * 0.02);
+    ctx.fillStyle = "rgba(255,230,150,0.10)";
+    for (let i = 0; i < 8; i++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(120, -9);
+      ctx.lineTo(120, 9);
+      ctx.fill();
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
   ctx.fillStyle = isDay ? "#ffd93d" : "#f1faee";
   ctx.shadowColor = isDay ? "#ffd93d" : "#cfe8ff";
   ctx.shadowBlur = isDay ? 42 : 24;
   ctx.beginPath();
-  ctx.arc(bodyX, bodyY, isDay ? 26 : 19, 0, Math.PI * 2);
+  ctx.arc(bodyX, bodyY, isDay ? 27 : 20, 0, Math.PI * 2);
   ctx.fill();
   if (!isDay) {
     ctx.shadowBlur = 0;
     ctx.fillStyle = sky.top;
     ctx.beginPath();
-    ctx.arc(bodyX + 9, bodyY - 5, 16, 0, Math.PI * 2);
+    ctx.arc(bodyX + 10, bodyY - 5, 17, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
-  // The island tiles, shaded by elevation; water shimmers.
-  const mapTop = H - mapH;
+  // The painted island.
+  ctx.drawImage(terrainLayer(world, W, Math.round(mapH)), 0, mapTop);
+
+  // Animated water: drifting sparkles and breathing shore foam.
+  ctx.save();
   for (let y = 0; y < world.height; y++) {
     for (let x = 0; x < world.width; x++) {
       const i = y * world.width + x;
       const biome = world.cells[i];
-      let color = world.palette.colors[biome];
-      if (BIOMES[biome].land) {
-        color = shade(color, world.elevation[i] * 0.16);
-      }
-      ctx.fillStyle = color;
-      ctx.fillRect(x * cell, mapTop + y * cell, cell + 0.5, cell + 0.5);
       if (!BIOMES[biome].land) {
-        const shimmer = 0.05 + 0.05 * Math.sin(seconds * 1.4 + x * 0.55 + y * 0.8);
-        ctx.fillStyle = `rgba(255,255,255,${shimmer.toFixed(3)})`;
-        ctx.fillRect(x * cell, mapTop + y * cell, cell + 0.5, cell * 0.4);
+        const sparkle = hash2(x, y, 71);
+        if (sparkle < 0.16) {
+          const twinkle = Math.max(0, Math.sin(seconds * 1.6 + sparkle * 40));
+          ctx.fillStyle = `rgba(255,255,255,${(twinkle * 0.4).toFixed(3)})`;
+          const sx = (x + hash2(x, y, 73)) * cell;
+          const sy = mapTop + (y + hash2(x, y, 79)) * cell;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, cell * 0.22, cell * 0.07, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else if (world.shore[i]) {
-        ctx.fillStyle = `rgba(255,255,255,${(0.16 + 0.12 * Math.sin(seconds * 2 + x + y)).toFixed(3)})`;
-        ctx.fillRect(x * cell, mapTop + y * cell, cell + 0.5, 2);
+        const breathe = 0.14 + 0.1 * Math.sin(seconds * 1.8 + x * 0.7 + y * 0.9);
+        ctx.fillStyle = `rgba(255,252,240,${breathe.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse((x + 0.5) * cell, mapTop + (y + 0.5) * cell, cell * 0.62, cell * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }
+  ctx.restore();
 
-  // Flowers, then trees swaying in the wind.
+  // Flowers.
   for (const flower of world.flowers) {
-    ctx.fillStyle = `hsl(${flower.hue} 80% 72%)`;
+    const fx = (flower.x + 0.5) * cell;
+    const fy = mapTop + (flower.y + 0.5) * cell;
+    ctx.fillStyle = `hsl(${flower.hue} 82% 72%)`;
+    for (let p = 0; p < 5; p++) {
+      const angle = (p / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(fx + Math.cos(angle) * 2.4, fy + Math.sin(angle) * 2.4, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#fff3b0";
     ctx.beginPath();
-    ctx.arc((flower.x + 0.5) * cell, mapTop + (flower.y + 0.5) * cell, 2, 0, Math.PI * 2);
+    ctx.arc(fx, fy, 1.7, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  // Trees: trunk, ground shadow, three canopy layers with a lit side.
+  const forestRgb = hexToRgb(world.palette.colors.forest);
   for (const tree of world.trees) {
-    const sway = Math.sin(seconds * 1.1 + tree.phase) * 1.2;
+    const sway = Math.sin(seconds * 1.1 + tree.phase) * 1.4;
     const cx = (tree.x + 0.5) * cell + sway;
-    const cy = mapTop + (tree.y + 0.5) * cell;
-    const r = cell * 0.42 * tree.size;
-    ctx.fillStyle = shade(world.palette.colors.forest, -0.18);
+    const baseY = mapTop + (tree.y + 0.72) * cell;
+    const r = cell * 0.52 * tree.size;
+    ctx.fillStyle = "rgba(30,45,28,0.25)";
     ctx.beginPath();
-    ctx.arc(cx, cy + 1.5, r, 0, Math.PI * 2);
+    ctx.ellipse(cx + r * 0.25, baseY + 2, r * 0.85, r * 0.3, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = shade(world.palette.colors.forest, 0.14);
+    ctx.strokeStyle = "#6b4a2f";
+    ctx.lineWidth = Math.max(1.4, cell * 0.11 * tree.size);
+    ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(cx - r * 0.25, cy - r * 0.3, r * 0.72, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(cx, baseY);
+    ctx.quadraticCurveTo(cx + sway * 0.4, baseY - r * 0.7, cx + sway * 0.7, baseY - r * 1.05);
+    ctx.stroke();
+    const topX = cx + sway * 0.7;
+    const topY = baseY - r * 1.25;
+    const layers = [
+      [0, 0.22, 1, -0.16],
+      [-0.32, -0.12, 0.74, 0.02],
+      [0.3, -0.18, 0.68, 0.1],
+      [-0.08, -0.42, 0.55, 0.22],
+    ];
+    for (const [dx, dy, scale, lift] of layers) {
+      const c = forestRgb.map((v) => (lift >= 0 ? v + (255 - v) * lift : v * (1 + lift)));
+      ctx.fillStyle = rgbString(c, 0.96);
+      ctx.beginPath();
+      ctx.arc(topX + dx * r, topY + dy * r, r * scale, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // Creatures wandering around their home cells.
@@ -173,30 +477,30 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
       const cy =
         mapTop +
         (member.y + 0.5 + Math.sin(angle * 1.3) * member.radius * 0.3) * cell +
-        Math.abs(Math.sin(seconds * 3 + member.phase)) * -1.6;
-      drawCreature(ctx, species, cx, cy, cell * species.size, Math.cos(angle) >= 0);
+        Math.abs(Math.sin(seconds * 3 + member.phase)) * -2;
+      drawCreature(ctx, species, cx, cy, cell * 1.18 * species.size, Math.cos(angle) >= 0);
     }
   }
 
-  // Night tint over land and sea, then fireflies above it.
+  // Night tint, then fireflies above it.
   if (sky.dark > 0) {
-    ctx.fillStyle = `rgba(10,16,48,${(sky.dark * 0.55).toFixed(3)})`;
+    ctx.fillStyle = `rgba(10,16,48,${(sky.dark * 0.52).toFixed(3)})`;
     ctx.fillRect(0, mapTop, W, mapH);
   }
   if (sky.dark > 0.25) {
     ctx.save();
     world.trees.forEach((tree, i) => {
-      if (i % 7 !== 0) return;
+      if (i % 6 !== 0) return;
       const blink = Math.max(0, Math.sin(seconds * 1.8 + tree.phase * 3));
       ctx.globalAlpha = blink * Math.min(1, sky.dark * 1.8);
       ctx.fillStyle = "#ffe66d";
       ctx.shadowColor = "#ffe66d";
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 9;
       ctx.beginPath();
       ctx.arc(
-        (tree.x + 0.5 + Math.sin(seconds + tree.phase) * 0.4) * cell,
-        mapTop + (tree.y + 0.2 + Math.cos(seconds * 0.8 + tree.phase) * 0.3) * cell,
-        1.8,
+        (tree.x + 0.5 + Math.sin(seconds + tree.phase) * 0.5) * cell,
+        mapTop + (tree.y + 0.1 + Math.cos(seconds * 0.8 + tree.phase) * 0.35) * cell,
+        2,
         0,
         Math.PI * 2,
       );
@@ -205,90 +509,157 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0 } = {}) {
     ctx.restore();
   }
 
-  // Clouds drift over everything, and rain if the world asked for it.
-  ctx.save();
-  ctx.fillStyle = `rgba(255,255,255,${0.75 - sky.dark * 0.45})`;
+  // Birds crossing the daytime sky.
+  if (sky.dark < 0.35) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(40,55,70,${0.55 - sky.dark})`;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = "round";
+    for (let b = 0; b < 5; b++) {
+      const speed = 0.012 + b * 0.0016;
+      const bx = (((seconds * speed + b * 0.17) % 1.3) - 0.15) * W;
+      const by = H * (0.1 + b * 0.035) + Math.sin(seconds * 0.9 + b * 2) * 7;
+      const flap = Math.sin(seconds * 7 + b * 1.7) * 4.5;
+      ctx.beginPath();
+      ctx.moveTo(bx - 9, by + flap);
+      ctx.quadraticCurveTo(bx - 3, by - 3.5, bx, by);
+      ctx.quadraticCurveTo(bx + 3, by - 3.5, bx + 9, by + flap);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Soft clouds with shaded bellies.
   for (const cloud of world.sky.clouds) {
     const cx = (((cloud.x + seconds * cloud.speed) % 1.25) - 0.12) * W;
     const cy = cloud.y * H;
-    const r = 26 * cloud.scale;
-    for (const [dx, dy, scale] of [[0, 0, 1], [-0.9, 0.18, 0.7], [0.9, 0.15, 0.75], [0.2, -0.35, 0.8]]) {
+    const r = 30 * cloud.scale;
+    for (const [dx, dy, scale] of [[0, 0, 1], [-0.95, 0.2, 0.72], [0.95, 0.16, 0.78], [0.2, -0.38, 0.82]]) {
+      const px = cx + dx * r;
+      const py = cy + dy * r;
+      const puff = ctx.createRadialGradient(px, py - r * 0.18 * scale, 2, px, py, r * scale);
+      puff.addColorStop(0, `rgba(255,255,255,${0.88 - sky.dark * 0.5})`);
+      puff.addColorStop(0.72, `rgba(244,248,252,${0.55 - sky.dark * 0.35})`);
+      puff.addColorStop(1, "rgba(244,248,252,0)");
+      ctx.fillStyle = puff;
       ctx.beginPath();
-      ctx.ellipse(cx + dx * r, cy + dy * r, r * scale, r * 0.42 * scale, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, r * scale, r * 0.46 * scale, 0, 0, Math.PI * 2);
       ctx.fill();
     }
   }
-  ctx.restore();
 
+  // Rain, if the world asked for it.
   if (world.weather === "mưa rào") {
     ctx.save();
-    ctx.strokeStyle = "rgba(190,220,255,0.55)";
+    ctx.strokeStyle = "rgba(190,220,255,0.5)";
     ctx.lineWidth = 1.2;
+    ctx.lineCap = "round";
     ctx.beginPath();
-    for (let i = 0; i < 130; i++) {
+    for (let i = 0; i < 150; i++) {
       const rx = ((i * 137.5) % W) + Math.sin(i) * 8;
-      const ry = ((i * 89.3 + seconds * 620) % H);
+      const ry = (i * 89.3 + seconds * 640) % H;
       ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 3, ry + 13);
+      ctx.lineTo(rx - 3, ry + 14);
     }
     ctx.stroke();
     ctx.restore();
   }
+
+  // A gentle vignette to seat the island in its frame.
+  const vignette = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78);
+  vignette.addColorStop(0, "rgba(24,36,24,0)");
+  vignette.addColorStop(1, "rgba(24,36,24,0.2)");
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, W, H);
 }
 
 function drawCreature(ctx, species, cx, cy, unit, facingRight) {
   const dir = facingRight ? 1 : -1;
   const body = `hsl(${species.hue} 62% 58%)`;
-  const belly = `hsl(${species.hue} 70% 78%)`;
+  const dark = `hsl(${species.hue} 58% 42%)`;
+  const belly = `hsl(${species.hue} 72% 80%)`;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(dir, 1);
   // Shadow
-  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  ctx.fillStyle = "rgba(24,36,24,0.22)";
   ctx.beginPath();
-  ctx.ellipse(0, unit * 0.42, unit * 0.42, unit * 0.13, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, unit * 0.46, unit * 0.44, unit * 0.14, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Body and belly
-  ctx.fillStyle = body;
+  // Tail
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = unit * 0.13;
+  ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.ellipse(0, 0, unit * 0.46, unit * 0.38, 0, 0, Math.PI * 2);
+  ctx.moveTo(-unit * 0.4, unit * 0.12);
+  ctx.quadraticCurveTo(-unit * 0.72, unit * 0.02, -unit * 0.66, -unit * 0.3);
+  ctx.stroke();
+  // Feet
+  ctx.fillStyle = dark;
+  for (const fx of [-0.2, 0.22]) {
+    ctx.beginPath();
+    ctx.ellipse(unit * fx, unit * 0.42, unit * 0.14, unit * 0.08, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Body with a lit back and soft belly
+  const bodyGradient = ctx.createLinearGradient(0, -unit * 0.45, 0, unit * 0.45);
+  bodyGradient.addColorStop(0, `hsl(${species.hue} 68% 68%)`);
+  bodyGradient.addColorStop(0.55, body);
+  bodyGradient.addColorStop(1, dark);
+  ctx.fillStyle = bodyGradient;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, unit * 0.47, unit * 0.4, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = belly;
   ctx.beginPath();
-  ctx.ellipse(unit * 0.08, unit * 0.14, unit * 0.3, unit * 0.22, 0, 0, Math.PI * 2);
+  ctx.ellipse(unit * 0.1, unit * 0.16, unit * 0.29, unit * 0.21, 0, 0, Math.PI * 2);
   ctx.fill();
   // Head features by shape
   ctx.fillStyle = body;
   if (species.shape === "ears") {
     for (const s of [-1, 1]) {
       ctx.beginPath();
-      ctx.ellipse(unit * 0.3 + s * unit * 0.16, -unit * 0.52, unit * 0.09, unit * 0.24, s * 0.25, 0, Math.PI * 2);
+      ctx.ellipse(unit * 0.3 + s * unit * 0.17, -unit * 0.54, unit * 0.1, unit * 0.26, s * 0.25, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = `hsl(${species.hue} 75% 82%)`;
+      ctx.beginPath();
+      ctx.ellipse(unit * 0.3 + s * unit * 0.17, -unit * 0.52, unit * 0.045, unit * 0.15, s * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = body;
     }
   } else if (species.shape === "horns") {
     ctx.strokeStyle = belly;
-    ctx.lineWidth = unit * 0.09;
+    ctx.lineWidth = unit * 0.1;
     for (const s of [-1, 1]) {
       ctx.beginPath();
-      ctx.arc(unit * 0.3 + s * unit * 0.2, -unit * 0.38, unit * 0.16, Math.PI, Math.PI * 2);
+      ctx.arc(unit * 0.3 + s * unit * 0.21, -unit * 0.4, unit * 0.17, Math.PI, Math.PI * 2);
       ctx.stroke();
     }
   } else if (species.shape === "crest") {
-    ctx.fillStyle = `hsl(${(species.hue + 140) % 360} 75% 60%)`;
+    ctx.fillStyle = `hsl(${(species.hue + 140) % 360} 78% 62%)`;
     for (let i = 0; i < 3; i++) {
       ctx.beginPath();
-      ctx.arc(unit * (0.14 + i * 0.15), -unit * (0.42 + (i === 1 ? 0.1 : 0)), unit * 0.11, 0, Math.PI * 2);
+      ctx.arc(unit * (0.12 + i * 0.16), -unit * (0.44 + (i === 1 ? 0.12 : 0)), unit * 0.12, 0, Math.PI * 2);
       ctx.fill();
     }
   }
-  // Eye and cheek
+  // Eye with a sparkle, cheek, tiny smile
   ctx.fillStyle = "#22301f";
   ctx.beginPath();
-  ctx.arc(unit * 0.34, -unit * 0.08, unit * 0.055, 0, Math.PI * 2);
+  ctx.arc(unit * 0.35, -unit * 0.1, unit * 0.062, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "rgba(255,150,150,0.65)";
+  ctx.fillStyle = "#ffffff";
   ctx.beginPath();
-  ctx.arc(unit * 0.42, unit * 0.08, unit * 0.09, 0, Math.PI * 2);
+  ctx.arc(unit * 0.375, -unit * 0.13, unit * 0.022, 0, Math.PI * 2);
   ctx.fill();
+  ctx.fillStyle = "rgba(255,150,150,0.7)";
+  ctx.beginPath();
+  ctx.arc(unit * 0.44, unit * 0.07, unit * 0.095, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(34,48,31,0.65)";
+  ctx.lineWidth = unit * 0.035;
+  ctx.beginPath();
+  ctx.arc(unit * 0.42, unit * 0.02, unit * 0.09, 0.25, Math.PI * 0.62);
+  ctx.stroke();
   ctx.restore();
 }
