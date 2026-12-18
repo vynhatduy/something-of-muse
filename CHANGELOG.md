@@ -5,6 +5,28 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.6.0] — 2026-12-18
+
+Chủ vườn nhìn bọn động vật lang thang mãi rồi hỏi: "hay là thêm thức
+ăn và thú săn mồi ta". Được đó.
+
+### Added
+
+- **Chuỗi thức ăn trên đảo** (`src/ecology.js`, mô phỏng thuần tất
+  định theo hạt giống, không đổi hình dạng hay loài của đảo cũ):
+  - **Bụi quả mọng** mọc quanh hoa/cây trên đất liền và **đám phù du**
+    ở vùng nước nông; quả bị ăn sẽ mọc lại dần, bụi càng đầy quả
+    càng to và nhiều quả.
+  - **Cư dân kiếm ăn**: đói thì tìm bụi quả gần nhất (loài biển tìm
+    phù du), ăn xong hiện tim nhỏ; no rồi lại lang thang quanh nhà.
+  - **Hai thú săn mồi** (cáo/sói/mèo rừng tùy hạt giống, có thẻ riêng
+    trong mục Cư dân): đói thì rình bắt cư dân gần nhất, con mồi
+    hoảng hốt chạy trốn với dấu "!" trên đầu. Bị bắt thì hóa thành
+    sao và tái sinh ở nhà sau vài giây; thú săn no rồi ngủ một giấc
+    dài với chữ "z" bay lên — đảo này không ai chết thật.
+- Test hệ sinh thái: cùng hạt giống cùng diễn biến, thức ăn được ăn
+  và mọc lại, thú săn bắt được mồi và không ai rời khỏi đảo.
+
 ## [0.5.1] — 2026-12-18
 
 ### Fixed

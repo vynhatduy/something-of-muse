@@ -10,6 +10,7 @@ import { drawWorld } from "./render.js";
 import { worldToSvg } from "./svg.js";
 import { AmbientPlayer } from "./audio.js";
 import { identityView, zoomAt, panBy } from "./view.js";
+import { createEcosystem, stepEcosystem } from "./ecology.js";
 import {
   QUALITY_LEVELS,
   isQualitySetting,
@@ -29,6 +30,8 @@ const RANDOM_WORDS = [
 ];
 
 let world = null;
+let ecosystem = null;
+let lastEcoTick = 0;
 let hour = new Date().getHours() + new Date().getMinutes() / 60;
 let animationFrame = null;
 const player = new AmbientPlayer();
@@ -117,7 +120,25 @@ function renderInfo() {
     }),
   );
 
+  const predatorCards = (ecosystem?.predators ?? []).map((predator) => {
+    const card = document.createElement("article");
+    card.className = "species";
+    card.style.setProperty("--species-color", `hsl(${predator.hue} 64% 46%)`);
+    const title = document.createElement("h3");
+    title.textContent = predator.name;
+    const habitat = document.createElement("p");
+    habitat.className = "habitat";
+    habitat.textContent = "thú săn mồi của đảo · 1 cá thể";
+    const trait = document.createElement("p");
+    trait.textContent =
+      "Loài này rình bắt cư dân khi đói, no rồi thì ngủ một giấc dài. Con mồi bị bắt sẽ hóa thành sao và tái sinh ở nhà — đảo này không ai chết thật.";
+    const diet = document.createElement("p");
+    diet.textContent = "Thức ăn: cư dân chậm chân. Cư dân thì ăn quả mọng từ các bụi quả trên đảo.";
+    card.append(title, habitat, trait, diet);
+    return card;
+  });
   $("species-grid").replaceChildren(
+    ...predatorCards,
     ...world.species.map((species) => {
       const card = document.createElement("article");
       card.className = "species";
@@ -143,7 +164,11 @@ function renderInfo() {
 let view = identityView();
 
 function draw(tick) {
-  drawWorld(ctx, world, { hour, tick, quality, view });
+  if (ecosystem && tick && lastEcoTick) {
+    stepEcosystem(ecosystem, Math.min((tick - lastEcoTick) / 1000, 0.05));
+  }
+  lastEcoTick = tick;
+  drawWorld(ctx, world, { hour, tick, quality, view, ecosystem });
 }
 
 function setView(next) {
@@ -307,6 +332,8 @@ function startLoop() {
 
 function plant(seed, { updateUrl = true } = {}) {
   world = generateWorld(seed);
+  ecosystem = createEcosystem(world);
+  lastEcoTick = 0;
   $("seed-input").value = world.seed;
   document.title = `${world.name} — The Muse Seed`;
   if (updateUrl) {

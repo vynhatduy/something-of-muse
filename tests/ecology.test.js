@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { generateWorld } from "../src/world.js";
+import { createEcosystem, stepEcosystem } from "../src/ecology.js";
+
+function run(seed, seconds) {
+  const eco = createEcosystem(generateWorld(seed));
+  const steps = Math.round(seconds / 0.05);
+  for (let i = 0; i < steps; i++) stepEcosystem(eco, 0.05);
+  return eco;
+}
+
+test("the ecosystem is deterministic for a seed", () => {
+  const a = run("bánh mì 26", 30);
+  const b = run("bánh mì 26", 30);
+  assert.deepEqual(
+    a.prey.map((p) => [p.x.toFixed(4), p.y.toFixed(4), p.state]),
+    b.prey.map((p) => [p.x.toFixed(4), p.y.toFixed(4), p.state]),
+  );
+  assert.equal(a.catches, b.catches);
+});
+
+test("food exists, gets eaten, and regrows", () => {
+  const eco = run("muse", 180);
+  assert.ok(eco.foods.length >= 8, "the island has a pantry");
+  assert.ok(eco.meals > 0, "someone finished a meal");
+  const before = eco.foods[0].amount;
+  eco.foods[0].amount = 0.1;
+  for (let i = 0; i < 200; i++) stepEcosystem(eco, 0.05);
+  assert.ok(eco.foods[0].amount > 0.1, "bushes regrow");
+  void before;
+});
+
+test("predators hunt, prey flee, nobody leaves the island", () => {
+  const eco = run("duy", 240);
+  assert.equal(eco.predators.length, 2);
+  assert.ok(eco.catches > 0, "a predator caught someone in four minutes");
+  for (const animal of [...eco.prey, ...eco.predators]) {
+    assert.ok(animal.x >= 0 && animal.x <= eco.world.width);
+    assert.ok(animal.y >= 0 && animal.y <= eco.world.height);
+  }
+  // Caught prey respawn: after enough time nobody stays gone forever.
+  const later = run("duy", 300);
+  assert.ok(later.prey.some((p) => p.state !== "gone"));
+});

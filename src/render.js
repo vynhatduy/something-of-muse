@@ -355,7 +355,7 @@ function paintBiomeTexture(ctx, world, cell, quality) {
 export function drawWorld(
   ctx,
   world,
-  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 } } = {},
+  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 }, ecosystem = null } = {},
 ) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
@@ -513,6 +513,29 @@ export function drawWorld(
     ctx.fill();
   }
 
+  // Fruit bushes and plankton blooms: the island's pantry (v0.6.0).
+  if (ecosystem) {
+    for (const food of ecosystem.foods) {
+      if (food.amount < 0.04) continue;
+      const fx = food.x * cell;
+      const fy = mapTop + food.y * cell;
+      const r = cell * (0.22 + food.amount * 0.3);
+      ctx.fillStyle = food.aquatic ? "rgba(120,230,190,0.5)" : "rgba(56,102,65,0.85)";
+      ctx.beginPath();
+      ctx.ellipse(fx, fy, r, r * 0.72, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const berries = Math.round(food.amount * 7);
+      ctx.fillStyle = `hsl(${food.hue} 82% 62%)`;
+      for (let b = 0; b < berries; b++) {
+        const angle = hash2(Math.round(food.x * 10), b, 307) * Math.PI * 2;
+        const dist = hash2(b, Math.round(food.y * 10), 311) * r * 0.75;
+        ctx.beginPath();
+        ctx.arc(fx + Math.cos(angle) * dist, fy + Math.sin(angle) * dist * 0.7, Math.max(1.4, cell * 0.09), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
   // Trees: trunk, ground shadow, three canopy layers with a lit side.
   const forestRgb = hexToRgb(world.palette.colors.forest);
   for (const tree of world.trees) {
@@ -557,16 +580,45 @@ export function drawWorld(
     }
   }
 
-  // Creatures wandering around their home cells.
-  for (const species of world.species) {
-    for (const member of species.members) {
-      const angle = seconds * member.speed + member.phase;
-      const cx = (member.x + 0.5 + Math.cos(angle) * member.radius * 0.45) * cell;
-      const cy =
-        mapTop +
-        (member.y + 0.5 + Math.sin(angle * 1.3) * member.radius * 0.3) * cell +
-        Math.abs(Math.sin(seconds * 3 + member.phase)) * -2;
-      drawCreature(ctx, species, cx, cy, cell * 1.18 * species.size, Math.cos(angle) >= 0);
+  // Creatures: with an ecosystem they graze, flee and hunt (v0.6.0);
+  // without one they wander their home cells as before.
+  if (ecosystem) {
+    for (const animal of ecosystem.prey) {
+      if (animal.state === "gone") continue;
+      const species = world.species[animal.speciesIndex];
+      const hop = animal.state === "flee"
+        ? Math.abs(Math.sin(seconds * 11 + animal.homeX)) * -cell * 0.16
+        : Math.abs(Math.sin(seconds * 3 + animal.homeX)) * -2;
+      drawCreature(
+        ctx, species,
+        animal.x * cell, mapTop + animal.y * cell + hop,
+        cell * 1.18 * species.size, animal.facingRight,
+      );
+      if (animal.state === "eat" || animal.sparkle > 0.3) {
+        ctx.fillStyle = "rgba(255,120,150,0.9)";
+        ctx.font = `${Math.round(cell * 0.55)}px serif`;
+        ctx.fillText("♥", animal.x * cell + cell * 0.3, mapTop + animal.y * cell - cell * 0.7);
+      }
+      if (animal.state === "flee") {
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.font = `bold ${Math.round(cell * 0.6)}px serif`;
+        ctx.fillText("!", animal.x * cell + cell * 0.32, mapTop + animal.y * cell - cell * 0.75);
+      }
+    }
+    for (const predator of ecosystem.predators) {
+      drawPredator(ctx, predator, predator.x * cell, mapTop + predator.y * cell, cell * 1.55, seconds);
+    }
+  } else {
+    for (const species of world.species) {
+      for (const member of species.members) {
+        const angle = seconds * member.speed + member.phase;
+        const cx = (member.x + 0.5 + Math.cos(angle) * member.radius * 0.45) * cell;
+        const cy =
+          mapTop +
+          (member.y + 0.5 + Math.sin(angle * 1.3) * member.radius * 0.3) * cell +
+          Math.abs(Math.sin(seconds * 3 + member.phase)) * -2;
+        drawCreature(ctx, species, cx, cy, cell * 1.18 * species.size, Math.cos(angle) >= 0);
+      }
     }
   }
 
@@ -970,6 +1022,98 @@ function drawStarCharm(ctx, cx, cy, r, color) {
   }
   ctx.closePath();
   ctx.fill();
+  ctx.restore();
+}
+
+
+function drawPredator(ctx, predator, cx, cy, unit, seconds) {
+  const dir = predator.facingRight ? 1 : -1;
+  const body = `hsl(${predator.hue} 64% 50%)`;
+  const dark = `hsl(${predator.hue} 58% 36%)`;
+  const cream = `hsl(${predator.hue} 80% 86%)`;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(dir, 1);
+  // Shadow
+  ctx.fillStyle = "rgba(24,36,24,0.26)";
+  ctx.beginPath();
+  ctx.ellipse(0, unit * 0.46, unit * 0.52, unit * 0.15, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Bushy tail with a cream tip, wagging faster on the hunt.
+  const wag = Math.sin(seconds * (predator.state === "hunt" ? 9 : 3)) * unit * 0.08;
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.ellipse(-unit * 0.52, -unit * 0.08 + wag, unit * 0.34, unit * 0.17, -0.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = cream;
+  ctx.beginPath();
+  ctx.ellipse(-unit * 0.72, -unit * 0.2 + wag, unit * 0.15, unit * 0.1, -0.7, 0, Math.PI * 2);
+  ctx.fill();
+  // Legs
+  ctx.strokeStyle = dark;
+  ctx.lineWidth = unit * 0.11;
+  ctx.lineCap = "round";
+  const stride = predator.state === "nap" ? 0 : Math.sin(seconds * 10) * unit * 0.1;
+  for (const [lx, phase] of [[-0.3, 0], [0.3, Math.PI]]) {
+    ctx.beginPath();
+    ctx.moveTo(lx * unit, unit * 0.22);
+    ctx.lineTo(lx * unit + Math.sin(seconds * 10 + phase) * unit * 0.12, unit * 0.46);
+    ctx.stroke();
+  }
+  void stride;
+  // Body and cream chest
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, unit * 0.52, unit * 0.36, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = cream;
+  ctx.beginPath();
+  ctx.ellipse(unit * 0.3, unit * 0.14, unit * 0.26, unit * 0.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Pointed ears
+  ctx.fillStyle = dark;
+  for (const ex of [0.18, 0.44]) {
+    ctx.beginPath();
+    ctx.moveTo(ex * unit - unit * 0.1, -unit * 0.42);
+    ctx.lineTo(ex * unit, -unit * 0.72);
+    ctx.lineTo(ex * unit + unit * 0.12, -unit * 0.4);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Head and snout
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.arc(unit * 0.34, -unit * 0.3, unit * 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = cream;
+  ctx.beginPath();
+  ctx.ellipse(unit * 0.58, -unit * 0.2, unit * 0.18, unit * 0.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#33302b";
+  ctx.beginPath();
+  ctx.arc(unit * 0.72, -unit * 0.24, unit * 0.055, 0, Math.PI * 2);
+  ctx.fill();
+  // Eye: sharp on the hunt, closed while napping.
+  if (predator.state === "nap") {
+    ctx.strokeStyle = "#33302b";
+    ctx.lineWidth = unit * 0.045;
+    ctx.beginPath();
+    ctx.moveTo(unit * 0.36, -unit * 0.36);
+    ctx.quadraticCurveTo(unit * 0.44, -unit * 0.3, unit * 0.52, -unit * 0.36);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(90,110,160,0.9)";
+    ctx.font = `${Math.round(unit * 0.5)}px serif`;
+    ctx.fillText("z", unit * 0.55, -unit * 0.75 - Math.sin(seconds * 2) * 2);
+  } else {
+    ctx.fillStyle = "#26221e";
+    ctx.beginPath();
+    ctx.arc(unit * 0.44, -unit * 0.38, unit * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(unit * 0.46, -unit * 0.4, unit * 0.022, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
