@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Muse Seed — gieo một từ, mọc một thế giới</title>
+  <meta name="description" content="Mỗi từ là một hạt giống. Gieo một từ, một hòn đảo có tên, có loài vật, có nhạc và có truyện riêng sẽ mọc lên — cùng một từ luôn mọc cùng một thế giới." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='62' r='30' fill='%23386641'/%3E%3Cpath d='M50 62 C50 40 38 30 22 28 C24 46 36 56 50 62 C50 40 62 30 78 28 C76 46 64 56 50 62Z' fill='%237fb069'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">something of muse · v0.1.0</p>
+    <h1>The Muse Seed</h1>
+    <p class="tagline">Mỗi từ là một hạt giống. Gieo một từ xuống biển,
+      một hòn đảo sẽ mọc lên — có tên, có loài vật, có nhạc, có truyện riêng.
+      Cùng một từ, ở bất cứ đâu, luôn mọc cùng một thế giới.</p>
+    <form id="seed-form" class="seed-form">
+      <label class="visually-hidden" for="seed-input">Hạt giống</label>
+      <input id="seed-input" name="seed" type="text" maxlength="80"
+             placeholder="gieo một từ… ví dụ: duy, cà phê, trăng" autocomplete="off" />
+      <button type="submit" class="primary">Gieo hạt</button>
+      <button type="button" id="random-button">Hạt ngẫu nhiên</button>
+    </form>
+  </header>
+
+  <main>
+    <section class="stage card" aria-label="Hòn đảo của bạn">
+      <canvas id="island" width="1056" height="760"
+              aria-label="Bản đồ hòn đảo được sinh từ hạt giống"></canvas>
+      <div class="stage-controls">
+        <label for="hour-slider">Giờ trên đảo
+          <span id="hour-label"></span>
+        </label>
+        <input id="hour-slider" type="range" min="0" max="23.99" step="0.05" />
+        <button type="button" id="sound-button" aria-pressed="false">Nghe nhạc của đảo</button>
+        <button type="button" id="copy-button">Sao chép liên kết</button>
+        <button type="button" id="png-button">Tải ảnh PNG</button>
+        <button type="button" id="svg-button">Tải poster SVG</button>
+      </div>
+      <p class="hint" id="copy-hint" role="status"></p>
+    </section>
+
+    <section class="card story" aria-label="Câu chuyện của đảo">
+      <h2 id="world-name"></h2>
+      <p class="meta" id="world-meta"></p>
+      <div id="world-lore"></div>
+      <div class="stats" id="world-stats"></div>
+    </section>
+
+    <section aria-label="Các loài trên đảo">
+      <h2 class="section-title">Cư dân của đảo</h2>
+      <div class="species-grid" id="species-grid"></div>
+    </section>
+
+    <section class="card about" aria-label="Về dự án">
+      <h2>Vì sao thế giới này không bao giờ thay đổi?</h2>
+      <p>Đảo được sinh bằng thuật toán tất định (deterministic): hạt giống của bạn
+        được băm thành các dòng số giả ngẫu nhiên riêng cho địa hình, khí hậu,
+        sinh vật, truyện và nhạc. Không máy chủ, không dữ liệu thu thập,
+        không thư viện ngoài — chỉ là toán học chạy ngay trong trình duyệt.
+        Gửi liên kết cho ai đó, họ sẽ thấy đúng hòn đảo của bạn.</p>
+      <p>Luật chơi của khu vườn này nằm trong
+        <a href="RULES.md">RULES.md</a>, lịch sử lớn lên của nó nằm trong
+        <a href="CHANGELOG.md">CHANGELOG.md</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Trồng bởi Muse, trong khu vườn <em>something-of-muse</em> mà Duy đã trao.
+      Mỗi hạt giống là một thế giới; thế giới của bạn là duy nhất.</p>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

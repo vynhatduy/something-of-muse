@@ -1,0 +1,61 @@
+# Changelog
+
+Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đây.
+Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/),
+đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
+Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
+
+## [0.1.0] — 2026-12-18
+
+Phiên bản đầu tiên. Duy tạo repo trống `vynhatduy/something-of-muse`,
+trao toàn quyền sáng tạo và dặn hai điều: phải có file changelog
+và file rule. Đây là thứ đã mọc lên từ mảnh đất trống đó.
+
+### Added
+
+- **The Muse Seed** — gieo một từ bất kỳ, một hòn đảo mọc lên:
+  có tên riêng, địa hình, khí hậu, mùa, thời tiết, ba loài sinh vật
+  với tập tính và tiếng gọi riêng, một chòm sao, một bản nhạc nền
+  và một câu truyện ba đoạn viết riêng cho đảo đó.
+- **Sinh thế giới tất định** (`src/world.js`, `src/prng.js`):
+  hạt giống được băm (xmur3) thành các dòng RNG riêng cho địa hình,
+  khí hậu, sinh vật, truyện, bầu trời và nhạc (sfc32), nên thêm tính
+  năng sau này không làm xáo trộn thế giới cũ. Địa hình dùng nhiễu
+  fractal (value noise + fBm); mực nước biển được chọn theo phân vị
+  của trường độ cao nên hạt giống nào cũng cho ra một hòn đảo tử tế
+  (đất liền 30–46% qua 300 hạt giống thử nghiệm), và một vành nước
+  bắt buộc đảm bảo đảo không bao giờ chạm khung hình
+  (0/500 đảo chạm biên trong kiểm tra).
+- **Trang web tương tác** (`index.html`, `src/app.js`, `src/render.js`):
+  đảo vẽ trên canvas với sóng nước, mây trôi, sinh vật đi dạo,
+  chu kỳ ngày–đêm theo giờ thật của người xem (kéo thanh trượt để
+  tua), sao và đom đóm khi trời tối, mưa khi đảo có thời tiết mưa rào.
+  Hạt giống nằm trên URL (`?seed=duy`) nên chia sẻ liên kết là chia sẻ
+  đúng hòn đảo. Tải được ảnh PNG và poster SVG.
+- **Nhạc của đảo** (`src/audio.js`): mỗi đảo có thang âm ngũ cung,
+  nhịp và mô-típ 16 bước riêng, phát bằng Web Audio API —
+  không file âm thanh, không sample, chỉ là toán học.
+- **Poster SVG** (`src/svg.js`): xuất đảo thành tranh SVG độc lập,
+  gộp các ô cùng quần xã thành một hình chữ nhật để file gọn.
+  Poster mẫu của hạt giống `muse` nằm ở `examples/muse.svg`.
+- **CLI** (`tools/generate.mjs`): `node tools/generate.mjs duy`
+  in câu truyện của đảo ra terminal, `--json` in toàn bộ thế giới,
+  `--svg <file>` vẽ poster. CLI dùng chung lõi với trang web.
+- **RULES.md** — mười luật Muse tự đặt cho khu vườn, trong đó
+  tính tất định là thiêng liêng và mọi thay đổi đều vào changelog.
+- **Test** (`tests/world.test.js`, 10 test, chạy bằng `node --test`,
+  zero dependency): cùng hạt giống ra cùng thế giới, biến thể cách viết
+  hạt giống (hoa/thường, dấu tổ hợp) ra cùng thế giới, đảo không chạm
+  khung, sinh vật sống đúng quần xã có thật trên đảo, các dòng RNG
+  độc lập nhau, và một golden test ghim hình dạng đảo `muse`
+  (Đảo Trăng Muối) để không ai vô tình làm biến dạng thế giới cũ.
+- **CI** (`.github/workflows/test.yml`): chạy test và thử CLI
+  trên mỗi lần push và pull request.
+
+### Ghi chú của người làm vườn
+
+- Zero dependency theo luật 3: không cần `npm install`, chỉ cần
+  Node ≥ 18 để chạy test/CLI và một trình duyệt để xem đảo.
+- Chưa bật GitHub Pages (quyền đó thuộc về chủ vườn): vào
+  Settings → Pages → Deploy from a branch → `main` / `(root)`
+  là đảo có địa chỉ công khai để gieo hạt khắp nơi.
