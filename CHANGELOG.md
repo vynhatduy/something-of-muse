@@ -5,6 +5,17 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.4.1] — 2026-12-18
+
+### Fixed
+
+- Kiểm chứng trang thật bản 0.4.0 (cả ban ngày lẫn kéo giờ về đêm):
+  quả cầu treo, dây, sao trang trí và bóng đều hiện đúng, nhưng vệt
+  bóng elip sắc cạnh nhìn giống một cái lỗ trên đảo hơn là bóng.
+  Bóng giờ là gradient tròn kéo dẹt, đậm ở tâm và tan dần ra mép ở
+  mọi mức đồ họa. Điểm neo dây trên trần khung hình cũng được hạ
+  xuống để không bị cắt cụt.
+
 ## [0.4.0] — 2026-12-18
 
 Chủ vườn góp ý về góc nhìn: đảo nhìn từ trên xuống mà mặt trời,

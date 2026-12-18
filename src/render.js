@@ -425,18 +425,20 @@ export function drawWorld(ctx, world, { hour = 10, tick = 0, quality = QUALITY_L
   pool.addColorStop(1, "rgba(255,224,150,0)");
   ctx.fillStyle = pool;
   ctx.fillRect(0, mapTop, W, mapH);
-  if (quality.softShadows) {
-    ctx.shadowColor = "rgba(24,36,24,0.5)";
-    ctx.shadowBlur = celestial.radius * 0.9;
-  }
-  ctx.fillStyle = celestial.isDay ? "rgba(70,52,24,0.20)" : "rgba(16,24,48,0.26)";
+  // A radial-gradient ellipse, not a hard-edged shape: a crisp ellipse
+  // read as a hole in the island when verified on the live page.
+  ctx.save();
+  ctx.translate(celestial.shadowX, celestial.shadowY);
+  ctx.scale(1, 0.42);
+  const shadow = ctx.createRadialGradient(0, 0, 2, 0, 0, celestial.radius * 1.9);
+  shadow.addColorStop(0, celestial.isDay ? "rgba(70,52,24,0.30)" : "rgba(16,24,48,0.38)");
+  shadow.addColorStop(0.62, celestial.isDay ? "rgba(70,52,24,0.16)" : "rgba(16,24,48,0.2)");
+  shadow.addColorStop(1, "rgba(70,52,24,0)");
+  ctx.fillStyle = shadow;
   ctx.beginPath();
-  ctx.ellipse(
-    celestial.shadowX, celestial.shadowY,
-    celestial.radius * 1.55, celestial.radius * 0.62,
-    0, 0, Math.PI * 2,
-  );
+  ctx.arc(0, 0, celestial.radius * 1.9, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
   ctx.restore();
 
   // Animated water: drifting sparkles and breathing shore foam.
@@ -745,7 +747,7 @@ function drawHangingCelestial(ctx, body, quality, seconds, darkness) {
   // Ceiling mount.
   ctx.fillStyle = darkness > 0.3 ? "rgba(230,238,248,0.8)" : "rgba(70,60,45,0.8)";
   ctx.beginPath();
-  ctx.ellipse(body.anchorX, 2, r * 0.34, r * 0.13, 0, 0, Math.PI * 2);
+  ctx.ellipse(body.anchorX, r * 0.16, r * 0.36, r * 0.15, 0, 0, Math.PI * 2);
   ctx.fill();
   // Ring.
   ctx.strokeStyle = isDay ? "#c98a2d" : "#8fa6ba";
