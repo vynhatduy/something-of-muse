@@ -20,6 +20,7 @@ import { rngFromSeed, range, pick } from "./prng.js";
 import { BIOMES } from "./world.js";
 import { terrainFactor, slopeFactor, integrateVelocity } from "./physics.js";
 import { createFlora, stepFlora } from "./flora.js";
+import { seasonFactors } from "./seasons.js";
 
 const PREDATOR_NAMES = ["Cáo Mù Sương", "Sói Nhỏ", "Mèo Rừng", "Cáo Đỏ", "Linh Miêu Nhỏ"];
 
@@ -215,17 +216,13 @@ export function environmentFactors(hour = 12, weather = "", season = "") {
   const isNight = h < 5.5 || h >= 19.5;
   const isTwilight = !isNight && (h < 7.5 || h >= 17);
   const raining = weather === "mưa rào";
-  const seasonRegrow =
-    season === "mùa xuân" ? 1.6 :
-    season === "mùa thu" ? 1.4 :
-    season === "mùa hạ" ? 1.1 :
-    season === "mùa đông" ? 0.35 : 1;
+  const seasonRegrow = seasonFactors(season).regrow;
   return {
     isNight,
     isTwilight,
     raining,
     regrowFactor: seasonRegrow * (raining ? 3 : 1),
-    foodCap: season === "mùa đông" ? 0.55 : 1,
+    foodCap: seasonFactors(season).foodCap,
     predatorDrive: (isNight ? 1.5 : isTwilight ? 1.25 : 0.8) * (raining ? 0.6 : 1),
     preyActivity: isNight ? 0.25 : isTwilight ? 1.2 : 1,
   };

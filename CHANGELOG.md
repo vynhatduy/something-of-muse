@@ -5,6 +5,24 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.12.0] — 2026-12-19
+
+Chủ vườn đề xuất thêm bốn mùa, tùy hạt giống: khu vực hai mùa
+khô/mưa và khu vực bốn mùa xuân hạ thu đông.
+
+### Added
+
+- **Khí hậu theo hạt giống** (`src/seasons.js`): mỗi đảo thuộc vùng
+  nhiệt đới (mùa khô / mùa mưa) hoặc ôn đới (xuân / hạ / thu / đông),
+  tất định theo hạt giống. Một năm đảo dài 12 ngày đảo — ở ×60 khoảng
+  năm phút thật là qua trọn một năm, mùa chuyển thấy rõ.
+- Mùa tác động thật: mùa mưa đất ẩm, quả mọc nhanh, bão/mưa ghé
+  thường; mùa khô đất khô dần, quả khan, hạn nóng hay tới; đông thức
+  ăn khan hiếm; xuân/thu quả dồi dào.
+- Tán cây đổi màu theo mùa: thu cam, đông bạc phếch, khô vàng úa,
+  xuân/mưa xanh non. Dòng thông tin đảo hiện mùa hiện tại và vùng
+  khí hậu, cập nhật khi mùa chuyển.
+
 ## [0.11.0] — 2026-12-19
 
 Chủ vườn treo thử ×60 thấy hợp lý, đề xuất cây cối phát triển phụ

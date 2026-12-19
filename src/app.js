@@ -12,6 +12,7 @@ import { AmbientPlayer } from "./audio.js";
 import { identityView, zoomAt, panBy } from "./view.js";
 import { createEcosystem, stepEcosystem } from "./ecology.js";
 import { advanceHour, CLOCK_SPEEDS, ecologySubsteps } from "./clock.js";
+import { climateZone, seasonAt } from "./seasons.js";
 import {
   QUALITY_LEVELS,
   isQualitySetting,
@@ -32,6 +33,8 @@ const RANDOM_WORDS = [
 
 let world = null;
 let ecosystem = null;
+let islandDays = 0;
+let currentSeason = "";
 let lastEcoTick = 0;
 let hour = new Date().getHours() + new Date().getMinutes() / 60;
 let animationFrame = null;
@@ -197,9 +200,18 @@ function draw(tick) {
     );
     for (let i = 0; i < steps; i++) {
       hour = advanceHour(hour, stepDt, 1);
+      islandDays += stepDt / 1440; // one island day = 1440 ecology seconds
+      currentSeason = seasonAt(climateZone(world.seed), islandDays, world.season);
       if (ecosystem) {
-        stepEcosystem(ecosystem, stepDt, { hour, weather: world.weather, season: world.season });
+        stepEcosystem(ecosystem, stepDt, { hour, weather: world.weather, season: currentSeason });
       }
+    }
+    if (currentSeason && currentSeason !== draw.shownSeason) {
+      draw.shownSeason = currentSeason;
+      const zoneLabel = climateZone(world.seed) === "tropical" ? "nhiệt đới 2 mùa" : "ôn đới 4 mùa";
+      $("world-meta").textContent =
+        `gieo từ hạt giống “${world.seed}” · ${currentSeason} (${zoneLabel}) · trời ${world.weather} · ` +
+        `bảng màu ${world.palette.name} · nhạc ${world.music.scaleName}, ${world.music.tempo} nhịp/phút`;
     }
     if (!sliderHeld) {
       slider.value = String(hour);
@@ -207,7 +219,7 @@ function draw(tick) {
     }
   }
   lastEcoTick = tick;
-  drawWorld(ctx, world, { hour, tick, quality, view, ecosystem });
+  drawWorld(ctx, world, { hour, tick, quality, view, ecosystem, season: currentSeason || world.season });
 }
 
 function setView(next) {
@@ -373,6 +385,9 @@ function startLoop() {
 function plant(seed, { updateUrl = true } = {}) {
   world = generateWorld(seed);
   ecosystem = createEcosystem(world);
+  islandDays = 0;
+  currentSeason = "";
+  draw.shownSeason = "";
   lastEcoTick = 0;
   $("seed-input").value = world.seed;
   document.title = `${world.name} — The Muse Seed`;

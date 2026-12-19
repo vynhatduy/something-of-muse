@@ -235,3 +235,21 @@ test("flora: trees grow, drought and waterlogging kill, storms strike tall trees
   }
   assert.ok(storm.lightningStrikes > 0, "lightning strikes tall trees in storms");
 });
+
+test("seasons: seed picks tropical two or temperate four, year cycles", async () => {
+  const { climateZone, seasonAt, seasonFactors, DAYS_PER_YEAR } = await import("../src/seasons.js");
+  assert.equal(climateZone("duy"), climateZone("duy"), "zone is deterministic");
+  const zones = new Set(Array.from({ length: 40 }, (_, i) => climateZone(`seed-${i}`)));
+  assert.ok(zones.has("tropical") && zones.has("temperate"), "both zones occur");
+  assert.deepEqual(
+    [0, 3, 6, 9].map((d) => seasonAt("temperate", d, "mùa xuân")),
+    ["mùa xuân", "mùa hạ", "mùa thu", "mùa đông"],
+  );
+  assert.deepEqual(
+    [0, 6].map((d) => seasonAt("tropical", d, "mùa xuân")),
+    ["mùa khô", "mùa mưa"],
+  );
+  assert.equal(seasonAt("temperate", DAYS_PER_YEAR, "mùa xuân"), "mùa xuân", "year wraps");
+  assert.ok(seasonFactors("mùa mưa").regrow > seasonFactors("mùa khô").regrow);
+  assert.ok(seasonFactors("mùa khô").moistureRate < 0);
+});

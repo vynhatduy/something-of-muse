@@ -355,7 +355,7 @@ function paintBiomeTexture(ctx, world, cell, quality) {
 export function drawWorld(
   ctx,
   world,
-  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 }, ecosystem = null } = {},
+  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 }, ecosystem = null, season = "" } = {},
 ) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
@@ -579,6 +579,10 @@ export function drawWorld(
       for (const [dx, dy, scale, lift] of layers) {
         let c = forestRgb.map((v) => (lift >= 0 ? v + (255 - v) * lift : v * (1 + lift)));
         if (treeState === "dead") c = [150, 138, 120];
+        else if (season === "mùa thu") c = c.map((v, i) => v + ([214, 130, 52][i] - v) * 0.55);
+        else if (season === "mùa đông") c = c.map((v, i) => v + ([196, 208, 210][i] - v) * 0.45);
+        else if (season === "mùa khô") c = c.map((v, i) => v + ([190, 168, 92][i] - v) * 0.4);
+        else if (season === "mùa xuân" || season === "mùa mưa") c = c.map((v, i) => v + ([92, 196, 96][i] - v) * 0.25);
         else if (health < 0.75) {
           // Withering: green drains toward dry yellow-brown.
           const dry = [196, 164, 84];

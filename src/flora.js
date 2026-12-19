@@ -7,6 +7,8 @@
 // weather/season plus passing events: rain showers, storms (rain +
 // lightning) and hot droughts.
 
+import { seasonFactors } from "./seasons.js";
+
 const MOISTURE_PREFERENCE = {
   forest: { optimum: 0.55, tolerance: 0.34 },
   grass: { optimum: 0.5, tolerance: 0.36 },
@@ -52,9 +54,11 @@ export function stepFlora(flora, dt, env, rng) {
       flora.eventIn = 300 + rng() * 600;
     } else {
       const roll = rng();
-      flora.event = weather === "mưa rào"
+      flora.event = season === "mùa mưa" || weather === "mưa rào"
         ? (roll < 0.55 ? "storm" : "rain")
-        : roll < 0.4 ? "rain" : roll < 0.55 ? "storm" : "drought";
+        : season === "mùa khô"
+          ? (roll < 0.15 ? "rain" : "drought")
+          : roll < 0.4 ? "rain" : roll < 0.55 ? "storm" : "drought";
       flora.eventIn = 120 + rng() * 240;
     }
   }
@@ -65,7 +69,8 @@ export function stepFlora(flora, dt, env, rng) {
   if (flora.event === "storm") moistureRate += 0.006;
   if (flora.event === "drought") moistureRate -= 0.004;
   if (weather === "mưa rào") moistureRate += 0.0012;
-  if (isDay && !flora.event) moistureRate -= season === "mùa hạ" ? 0.0012 : 0.0006;
+  if (isDay && !flora.event) moistureRate -= 0.0006;
+  moistureRate += seasonFactors(season).moistureRate;
   flora.moisture = Math.max(0.02, Math.min(0.98, flora.moisture + moistureRate * dt));
   const moisture = flora.moisture;
 
