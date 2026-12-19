@@ -1,14 +1,14 @@
 // Island seasons (v0.12.0, garden owner's request): some islands sit
 // in a tropical zone with two seasons (dry / rainy), others in a
 // temperate zone with four (spring, summer, autumn, winter) — the
-// seed decides. A year is 12 island days, so at x60 a full year
-// passes in about five real minutes and seasons visibly turn.
+// seed decides. A year is 8 island days, so at x60 a full year
+// passes in about three real minutes and seasons visibly turn.
 
 import { rngFromSeed } from "./prng.js";
 
 export const TEMPERATE_SEASONS = ["mùa xuân", "mùa hạ", "mùa thu", "mùa đông"];
 export const TROPICAL_SEASONS = ["mùa khô", "mùa mưa"];
-export const DAYS_PER_YEAR = 12;
+export const DAYS_PER_YEAR = 8;
 
 export function climateZone(seed) {
   return rngFromSeed(seed, "climate")() < 0.5 ? "tropical" : "temperate";

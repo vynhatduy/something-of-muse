@@ -209,6 +209,7 @@ function draw(tick) {
     if (currentSeason && currentSeason !== draw.shownSeason) {
       draw.shownSeason = currentSeason;
       const zoneLabel = climateZone(world.seed) === "tropical" ? "nhiệt đới 2 mùa" : "ôn đới 4 mùa";
+      $("season-label").textContent = currentSeason;
       $("world-meta").textContent =
         `gieo từ hạt giống “${world.seed}” · ${currentSeason} (${zoneLabel}) · trời ${world.weather} · ` +
         `bảng màu ${world.palette.name} · nhạc ${world.music.scaleName}, ${world.music.tempo} nhịp/phút`;

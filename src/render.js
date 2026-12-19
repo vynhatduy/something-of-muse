@@ -320,7 +320,7 @@ function paintBiomeTexture(ctx, world, cell, quality) {
         ctx.strokeStyle = `rgba(52,46,44,${0.3 + r2 * 0.2})`;
         ctx.lineWidth = Math.max(1, cell * 0.06);
         ctx.beginPath();
-        ctx.moveTo(cx - cell * 0.25, cy + (r2 - 0.5) * cell * 0.4);
+        ctx.moveTo(cx - cell * 0.25, cy + (r2 - 0.5) * cell * 0.65);
         ctx.lineTo(cx, cy + (r3 - 0.5) * cell * 0.4);
         ctx.lineTo(cx + cell * 0.28, cy + (r1 - 0.5) * cell * 0.4);
         ctx.stroke();
@@ -579,10 +579,10 @@ export function drawWorld(
       for (const [dx, dy, scale, lift] of layers) {
         let c = forestRgb.map((v) => (lift >= 0 ? v + (255 - v) * lift : v * (1 + lift)));
         if (treeState === "dead") c = [150, 138, 120];
-        else if (season === "mùa thu") c = c.map((v, i) => v + ([214, 130, 52][i] - v) * 0.55);
-        else if (season === "mùa đông") c = c.map((v, i) => v + ([196, 208, 210][i] - v) * 0.45);
+        else if (season === "mùa thu") c = c.map((v, i) => v + ([214, 130, 52][i] - v) * 0.8);
+        else if (season === "mùa đông") c = c.map((v, i) => v + ([196, 208, 210][i] - v) * 0.7);
         else if (season === "mùa khô") c = c.map((v, i) => v + ([190, 168, 92][i] - v) * 0.4);
-        else if (season === "mùa xuân" || season === "mùa mưa") c = c.map((v, i) => v + ([92, 196, 96][i] - v) * 0.25);
+        else if (season === "mùa xuân" || season === "mùa mưa") c = c.map((v, i) => v + ([92, 196, 96][i] - v) * 0.45);
         else if (health < 0.75) {
           // Withering: green drains toward dry yellow-brown.
           const dry = [196, 164, 84];
@@ -690,6 +690,48 @@ export function drawWorld(
         drawCreature(ctx, species, cx, cy, cell * 1.18 * species.size, Math.cos(angle) >= 0);
       }
     }
+  }
+
+  // Season made visible (v0.12.1): a wash over the whole island
+  // plus falling snow/leaves/petals/rain/dust, so the turn of the
+  // year cannot be missed.
+  const seasonWash = {
+    "mùa xuân": "rgba(255,183,213,0.10)",
+    "mùa hạ": "rgba(255,214,120,0.10)",
+    "mùa thu": "rgba(230,126,34,0.16)",
+    "mùa đông": "rgba(220,235,250,0.28)",
+    "mùa khô": "rgba(222,184,96,0.20)",
+    "mùa mưa": "rgba(90,130,170,0.20)",
+  }[season];
+  if (seasonWash) {
+    ctx.fillStyle = seasonWash;
+    ctx.fillRect(0, mapTop, W, mapH);
+  }
+  if (season) {
+    ctx.save();
+    const particleCount = season === "mùa hạ" ? 0 : 90;
+    for (let i = 0; i < particleCount; i++) {
+      const px = ((hash2(i, 17, 401) + seconds * 0.008 * (1 + hash2(i, 3, 402))) % 1) * W;
+      const fall = (hash2(i, 29, 403) + seconds * (season === "mùa mưa" ? 0.25 : 0.03)) % 1;
+      const py = mapTop + fall * mapH;
+      if (season === "mùa mưa") {
+        ctx.strokeStyle = "rgba(190,220,255,0.65)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px - 3, py + 13);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = season === "mùa đông" ? "rgba(255,255,255,0.9)"
+          : season === "mùa thu" ? "rgba(226,130,40,0.85)"
+          : season === "mùa khô" ? "rgba(230,200,130,0.7)"
+          : "rgba(255,183,213,0.85)";
+        ctx.beginPath();
+        ctx.ellipse(px, py, season === "mùa đông" ? 2.6 : 3.6, 2, seconds + i, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
   }
 
   // Night tint, then fireflies above it.
