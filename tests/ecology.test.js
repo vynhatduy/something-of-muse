@@ -292,3 +292,20 @@ test("flora: forest survives full years of seasons without going bald", async ()
     assert.ok(aliveSum / samples > 0.8, `${seed}: forest mostly standing (avg ${((aliveSum / samples) * 100).toFixed(0)}% alive)`);
   }
 });
+
+test("food: depleted sources wait, then reappear at a random spot", () => {
+  const eco = createEcosystem(generateWorld("duy"));
+  const food = eco.foods.find((f) => !f.aquatic);
+  const oldX = food.x, oldY = food.y;
+  food.amount = 0.01;
+  stepEcosystem(eco, 0.05, { hour: 12 });
+  assert.equal(food.amount, 0, "depleted source is empty");
+  assert.ok(food.respawnIn > 20, "and stays empty for a while");
+  food.respawnIn = 0.01;
+  stepEcosystem(eco, 0.05, { hour: 12 });
+  stepEcosystem(eco, 0.05, { hour: 12 });
+  assert.ok(food.amount > 0.3, "then reappears with food");
+  const biome = eco.world.cells[Math.floor(food.y) * eco.world.width + Math.floor(food.x)];
+  assert.ok(biome !== "sea" && biome !== "deep-sea" && biome !== "shallow", "on land");
+  assert.ok(food.x !== oldX || food.y !== oldY, "at a new spot");
+});

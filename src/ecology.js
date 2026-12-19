@@ -57,7 +57,7 @@ export function createEcosystem(world) {
       world.cells[s.y * world.width + s.x] !== "beach",
   );
   const usedSpots = new Set();
-  for (let i = 0; i < Math.min(16, landSpots.length); i++) {
+  for (let i = 0; i < Math.min(22, landSpots.length); i++) {
     let spot = pick(rng, landSpots);
     for (let tries = 0; tries < 8 && usedSpots.has(spot.x + "," + spot.y); tries++) {
       spot = pick(rng, landSpots);
@@ -75,7 +75,7 @@ export function createEcosystem(world) {
   world.cells.forEach((biome, i) => {
     if (biome === "shallow" || biome === "sea") shallow.push(i);
   });
-  for (let i = 0; i < Math.min(8, shallow.length); i++) {
+  for (let i = 0; i < Math.min(10, shallow.length); i++) {
     const cell = pick(rng, shallow);
     foods.push({
       x: (cell % world.width) + 0.5,
@@ -418,8 +418,36 @@ export function stepEcosystem(eco, dt, env = {}) {
   eco.factors = factors;
 
   for (const food of foods) {
+    // Slow regrowth + wandering pantry (v0.13.0, garden owner's
+    // request): a depleted source stays empty for a while, then
+    // reappears at a random spot anywhere on the map, so animals
+    // must explore instead of camping one bush forever.
+    if (food.respawnIn > 0) {
+      food.respawnIn -= dt;
+      food.amount = 0;
+      if (food.respawnIn <= 0) {
+        const cells = [];
+        world.cells.forEach((biome, i) => {
+          const ok = food.aquatic ? !BIOMES[biome].land : BIOMES[biome].land && biome !== "snow";
+          if (ok) cells.push(i);
+        });
+        if (cells.length > 0) {
+          const cell = pick(rng, cells);
+          food.x = (cell % world.width) + 0.5;
+          food.y = Math.floor(cell / world.width) + 0.5;
+        }
+        food.amount = range(rng, 0.55, 1) * factors.foodCap;
+        food.hue = food.aquatic ? 160 : Math.floor(range(rng, 330, 390)) % 360;
+      }
+      continue;
+    }
+    if (food.amount <= 0.05) {
+      food.amount = 0;
+      food.respawnIn = range(rng, 45, 120) / Math.max(0.35, factors.regrowFactor);
+      continue;
+    }
     if (food.amount < factors.foodCap) {
-      food.amount = Math.min(factors.foodCap, food.amount + dt * 0.012 * factors.regrowFactor);
+      food.amount = Math.min(factors.foodCap, food.amount + dt * 0.006 * factors.regrowFactor);
     }
     if (food.aquatic) {
       // Plankton drifts on a slow current and stays in the water.
@@ -655,12 +683,19 @@ export function stepEcosystem(eco, dt, env = {}) {
       // timed out, or another prey is dramatically closer — picking
       // the nearest every frame made predators swap targets wildly.
       const locked = predator.lockedTarget;
-      if (locked && !locked.aquatic && locked.state !== "dead" && locked.state !== "sleep" && locked.state !== "shelter") {
+      if (locked && !locked.aquatic && locked.state !== "dead") {
         const lockedDist = Math.hypot(locked.x - predator.x, locked.y - predator.y);
         predator.lockIn = (predator.lockIn || 0) - dt;
-        if (lockedDist < 18 && predator.lockIn > 0 && targetDist > lockedDist * 0.55) {
-          target = locked;
-          targetDist = lockedDist;
+        if (lockedDist < 18 && predator.lockIn > 0) {
+          if (locked.state === "sleep" || locked.state === "shelter") {
+            // Prey dove into its burrow: wait it out instead of
+            // swapping targets every time it shelters (v0.13.0).
+            target = null;
+            targetDist = Infinity;
+          } else if (targetDist > lockedDist * 0.55) {
+            target = locked;
+            targetDist = lockedDist;
+          }
         }
       }
       if (target && target !== predator.lockedTarget) {

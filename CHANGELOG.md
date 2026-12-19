@@ -5,6 +5,24 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.13.0] — 2026-12-19
+
+Chủ vườn thấy nguồn thức ăn tái sinh quá nhanh, sinh vật toàn tập
+trung quanh một nguồn; đề xuất giảm tốc độ tái sinh, ăn hết phải
+chờ mới mọc lại, và nguồn thức ăn sinh ra ở vị trí bất kỳ trên bản
+đồ để sinh vật khám phá quanh đảo.
+
+### Changed
+
+- Quả/phù du mọc lại chậm bằng nửa trước đây. Nguồn bị ăn cạn sẽ
+  trống một thời gian (khoảng 45–120 giây mô phỏng, mùa dồi dào thì
+  ngắn hơn) rồi **mọc lại ở vị trí ngẫu nhiên** khắp đảo — bụi quả
+  trên đất liền bất kỳ, phù du ở vùng nước bất kỳ — không còn cố
+  định một chỗ cho cả đàn cắm trại.
+- Số nguồn thức ăn tăng nhẹ (22 bụi + 10 phù du) để đảo không đói
+  oan; mô phỏng một năm đảo bốn hạt giống dân số vẫn dao động sống
+  được, bữa ăn vẫn hàng trăm.
+
 ## [0.12.3] — 2026-12-19
 
 Mô phỏng dài hạn kiểu treo ×60 (30 đảo × 3 năm đảo) phát hiện rừng
