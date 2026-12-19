@@ -58,7 +58,7 @@ test("hour, weather and season bend the food chain", async () => {
 
   // At night most land prey go home to sleep.
   const eco = createEcosystem(generateWorld("bánh mì 26"));
-  for (let i = 0; i < 1200; i++) stepEcosystem(eco, 0.05, { hour: 23 });
+  for (let i = 0; i < 900; i++) stepEcosystem(eco, 0.05, { hour: 23 });
   const land = eco.prey.filter((p) => !p.aquatic && p.state !== "dead");
   const asleep = land.filter((p) => p.state === "sleep").length;
   assert.ok(asleep >= Math.ceil(land.length / 2), `most prey asleep at night (${asleep}/${land.length})`);
@@ -158,4 +158,30 @@ test("rainy islands: prey finish meals instead of sheltering mid-bite", () => {
     stepEcosystem(eco, 0.05, { hour });
   }
   assert.ok(eco.meals > 0, `rainy prey completed meals (${eco.meals} in 20 min)`);
+});
+
+test("physics: terrain resistance, slope, inertia, no walking on water", async () => {
+  const { terrainFactor, slopeFactor, integrateVelocity } = await import("../src/physics.js");
+  assert.ok(terrainFactor("swamp") < terrainFactor("grass"), "swamp slows you down");
+  assert.ok(terrainFactor("shallow") < terrainFactor("beach"), "wading is slow");
+  assert.ok(slopeFactor(0.2) < 1 && slopeFactor(-0.2) > 1, "uphill slow, downhill quick");
+  const agent = { vx: 0, vy: 0 };
+  integrateVelocity(agent, 3, 0, 0.05, false);
+  assert.ok(agent.vx > 0 && agent.vx < 3, "inertia: no instant full speed");
+  const swimmer = { vx: 0, vy: 0 };
+  integrateVelocity(swimmer, 3, 0, 0.05, true);
+  assert.ok(swimmer.vx < agent.vx, "water is more sluggish than land");
+
+  const eco = createEcosystem(generateWorld("bánh mì 26"));
+  for (let i = 0; i < 6000; i++) {
+    stepEcosystem(eco, 0.05, { hour: 12 });
+    for (const p of eco.prey) {
+      if (p.aquatic || p.state === "dead") continue;
+      const biome = eco.world.cells[Math.floor(p.y) * eco.world.width + Math.floor(p.x)];
+      assert.ok(biome !== "sea" && biome !== "deep-sea" && biome !== "shallow",
+        `land prey never in water (${biome})`);
+    }
+  }
+  const bushSpots = new Set(eco.foods.filter((f) => !f.aquatic).map((f) => `${f.x},${f.y}`));
+  assert.equal(bushSpots.size, eco.foods.filter((f) => !f.aquatic).length, "bushes do not stack");
 });

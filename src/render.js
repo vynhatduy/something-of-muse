@@ -593,11 +593,35 @@ export function drawWorld(
       const growth = Math.min(1, 0.45 + (animal.age / 90) * 0.55);
       ctx.save();
       if (dead) ctx.globalAlpha = Math.max(0, Math.min(0.55, animal.deadIn / 5));
-      drawCreature(
-        ctx, species,
-        animal.x * cell, mapTop + animal.y * cell + hop,
-        cell * 1.18 * species.size * growth, animal.facingRight,
-      );
+      if (animal.aquatic && !dead) {
+        // Swimming, not walking on water: body sits low, lower half
+        // submerged, ripple rings spread from the waterline.
+        const bob = Math.sin(seconds * 2.2 + animal.homeX * 3) * cell * 0.05;
+        const cy = mapTop + animal.y * cell + bob;
+        ctx.beginPath();
+        ctx.rect(animal.x * cell - cell, cy - cell * 1.4, cell * 2, cell * 1.55);
+        ctx.clip();
+        drawCreature(
+          ctx, species,
+          animal.x * cell, cy + cell * 0.18,
+          cell * 1.18 * species.size * growth, animal.facingRight,
+        );
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,255,255,0.5)";
+        ctx.lineWidth = 1.2;
+        const ripple = (seconds * 0.7 + animal.homeX) % 1;
+        ctx.beginPath();
+        ctx.ellipse(animal.x * cell, cy + cell * 0.32, cell * (0.35 + ripple * 0.5), cell * (0.12 + ripple * 0.18), 0, 0, Math.PI * 2);
+        ctx.globalAlpha = 0.55 * (1 - ripple);
+        ctx.stroke();
+      } else {
+        drawCreature(
+          ctx, species,
+          animal.x * cell, mapTop + animal.y * cell + hop,
+          cell * 1.18 * species.size * growth, animal.facingRight,
+        );
+      }
       ctx.restore();
       if (dead) continue;
       if (animal.state === "eat" || animal.sparkle > 0.3) {

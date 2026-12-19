@@ -18,6 +18,7 @@
 
 import { rngFromSeed, range, pick } from "./prng.js";
 import { BIOMES } from "./world.js";
+import { terrainFactor, slopeFactor, integrateVelocity } from "./physics.js";
 
 const PREDATOR_NAMES = ["Cáo Mù Sương", "Sói Nhỏ", "Mèo Rừng", "Cáo Đỏ", "Linh Miêu Nhỏ"];
 
@@ -41,9 +42,17 @@ export function createEcosystem(world) {
   // Food: fruit bushes on land (near flowers/trees), plankton blooms
   // in the shallows for aquatic species.
   const foods = [];
-  const landSpots = [...world.flowers, ...world.trees];
+  const landSpots = [...world.flowers, ...world.trees].filter(
+    (s) => BIOMES[world.cells[s.y * world.width + s.x]].land &&
+      world.cells[s.y * world.width + s.x] !== "beach",
+  );
+  const usedSpots = new Set();
   for (let i = 0; i < Math.min(16, landSpots.length); i++) {
-    const spot = pick(rng, landSpots);
+    let spot = pick(rng, landSpots);
+    for (let tries = 0; tries < 8 && usedSpots.has(spot.x + "," + spot.y); tries++) {
+      spot = pick(rng, landSpots);
+    }
+    usedSpots.add(spot.x + "," + spot.y);
     foods.push({
       x: spot.x + 0.5,
       y: spot.y + 0.5,
@@ -126,23 +135,42 @@ export function createEcosystem(world) {
   };
 }
 
-function steer(agent, tx, ty, speed, dt) {
+function biomeAt(world, x, y) {
+  const cx = Math.max(0, Math.min(world.width - 1, Math.floor(x)));
+  const cy = Math.max(0, Math.min(world.height - 1, Math.floor(y)));
+  return world.cells[cy * world.width + cx];
+}
+
+function elevationAtCell(world, x, y) {
+  const cx = Math.max(0, Math.min(world.width - 1, Math.floor(x)));
+  const cy = Math.max(0, Math.min(world.height - 1, Math.floor(y)));
+  return world.elevation[cy * world.width + cx];
+}
+
+function steer(agent, tx, ty, speed, dt, world) {
   const dx = tx - agent.x;
   const dy = ty - agent.y;
   const dist = Math.hypot(dx, dy);
+  const biome = world ? biomeAt(world, agent.x, agent.y) : "grass";
+  const inWater = !BIOMES[biome].land;
   // Arrive behaviour (v0.8.2): ease off near the target and stop
   // inside a deadzone, instead of overshooting the point every frame
-  // and flipping facing left-right like a broken toy.
+  // and flipping facing left-right like a broken toy. With physics
+  // (v0.10.0) the stop is a deceleration, not a freeze.
   if (dist < 0.12) {
-    agent.vx = 0;
-    agent.vy = 0;
-    agent.lastDx = 0;
-    agent.lastDy = 0;
+    integrateVelocity(agent, 0, 0, dt, inWater);
+    agent.lastDx = agent.vx * dt;
+    agent.lastDy = agent.vy * dt;
+    agent.x += agent.lastDx;
+    agent.y += agent.lastDy;
     return dist;
   }
-  const eased = speed * Math.min(1, dist / 1.2);
-  agent.vx = (dx / dist) * eased;
-  agent.vy = (dy / dist) * eased;
+  let effective = speed * Math.min(1, dist / 1.2) * terrainFactor(biome);
+  if (world) {
+    const gain = (elevationAtCell(world, tx, ty) - elevationAtCell(world, agent.x, agent.y)) / Math.max(1, dist);
+    effective *= slopeFactor(gain);
+  }
+  integrateVelocity(agent, (dx / dist) * effective, (dy / dist) * effective, dt, inWater);
   agent.lastDx = agent.vx * dt;
   agent.lastDy = agent.vy * dt;
   agent.x += agent.lastDx;
@@ -365,6 +393,18 @@ export function stepEcosystem(eco, dt, env = {}) {
     if (food.amount < factors.foodCap) {
       food.amount = Math.min(factors.foodCap, food.amount + dt * 0.012 * factors.regrowFactor);
     }
+    if (food.aquatic) {
+      // Plankton drifts on a slow current and stays in the water.
+      food.drift = (food.drift ?? rng() * Math.PI * 2) + dt * 0.05;
+      const nx = food.x + Math.cos(food.drift) * dt * 0.12;
+      const ny = food.y + Math.sin(food.drift) * dt * 0.12;
+      if (isWater(world, nx, ny)) {
+        food.x = nx;
+        food.y = ny;
+      } else {
+        food.drift += Math.PI;
+      }
+    }
   }
 
   for (const animal of prey) {
@@ -405,14 +445,14 @@ export function stepEcosystem(eco, dt, env = {}) {
       // land species while aquatic species thrive untouched.
       if (Math.hypot(animal.homeX - animal.x, animal.homeY - animal.y) < 1.2) {
         animal.state = "shelter";
-        steer(animal, animal.homeX, animal.homeY, 2, dt);
+        steer(animal, animal.homeX, animal.homeY, 2, dt, world);
         keepInHabitat(eco, animal, animal.aquatic);
         continue;
       }
       animal.state = "flee";
       const awayX = animal.x + (animal.x - threat.x) * 2;
       const awayY = animal.y + (animal.y - threat.y) * 2;
-      steer(animal, awayX, awayY, 3.8, dt);
+      steer(animal, awayX, awayY, 3.8, dt, world);
       keepInHabitat(eco, animal, animal.aquatic);
       continue;
     }
@@ -420,10 +460,10 @@ export function stepEcosystem(eco, dt, env = {}) {
     // Night: go home and sleep (unless starving). Rain: shelter at
     // home. Twilight is prime grazing time.
     const homeDistNow = Math.hypot(animal.homeX - animal.x, animal.homeY - animal.y);
-    if (!animal.aquatic && factors.isNight && animal.hunger < 0.85) {
+    if (!animal.aquatic && factors.isNight && animal.hunger < 0.92) {
       if (homeDistNow > 0.7) {
         animal.state = "seek";
-        steer(animal, animal.homeX, animal.homeY, 1.5, dt);
+        steer(animal, animal.homeX, animal.homeY, 2.2, dt, world);
         keepInHabitat(eco, animal, animal.aquatic);
       } else {
         animal.state = "sleep";
@@ -438,7 +478,7 @@ export function stepEcosystem(eco, dt, env = {}) {
     if (!animal.aquatic && factors.raining && animal.state !== "eat" && animal.hunger >= 0.45 && animal.hunger < 0.75) {
       if (homeDistNow > 0.7) {
         animal.state = "seek";
-        steer(animal, animal.homeX, animal.homeY, 1.3, dt);
+        steer(animal, animal.homeX, animal.homeY, 1.3, dt, world);
         keepInHabitat(eco, animal, animal.aquatic);
       } else {
         animal.state = "shelter";
@@ -485,7 +525,7 @@ export function stepEcosystem(eco, dt, env = {}) {
           }
         } else {
           animal.state = "seek";
-          steer(animal, best.x, best.y, 1.7, dt);
+          steer(animal, best.x, best.y, 1.7, dt, world);
           keepInHabitat(eco, animal, animal.aquatic);
         }
         continue;
@@ -506,7 +546,7 @@ export function stepEcosystem(eco, dt, env = {}) {
       }
       if (mate && mateDist > 1.6) {
         animal.state = "seek";
-        steer(animal, mate.x, mate.y, 1.5, dt);
+        steer(animal, mate.x, mate.y, 1.5, dt, world);
         keepInHabitat(eco, animal, animal.aquatic);
         continue;
       }
@@ -528,7 +568,7 @@ export function stepEcosystem(eco, dt, env = {}) {
     if (homeDist < 4.5) animal.returningHome = false;
     const tx = animal.returningHome ? animal.homeX : animal.x + Math.cos(animal.wanderAngle) * 3;
     const ty = animal.returningHome ? animal.homeY : animal.y + Math.sin(animal.wanderAngle) * 3;
-    steer(animal, tx, ty, 0.85 * factors.preyActivity, dt);
+    steer(animal, tx, ty, 0.85 * factors.preyActivity, dt, world);
     keepInHabitat(eco, animal, animal.aquatic);
   }
 
@@ -566,7 +606,7 @@ export function stepEcosystem(eco, dt, env = {}) {
       );
       if (mate && Math.hypot(mate.x - predator.x, mate.y - predator.y) > 2.5) {
         predator.state = "prowl";
-        steer(predator, mate.x, mate.y, 1.6, dt);
+        steer(predator, mate.x, mate.y, 1.6, dt, world);
         keepInHabitat(eco, predator, false);
         continue;
       }
@@ -601,7 +641,7 @@ export function stepEcosystem(eco, dt, env = {}) {
       }
       if (target) {
         predator.state = "hunt";
-        steer(predator, target.x, target.y, (targetDist < 3 ? 4.1 : 3.7) * (factors.isNight ? 1.08 : factors.raining ? 0.85 : 1), dt);
+        steer(predator, target.x, target.y, (targetDist < 3 ? 4.1 : 3.7) * (factors.isNight ? 1.08 : factors.raining ? 0.85 : 1), dt, world);
         keepInHabitat(eco, predator, false);
         if (targetDist < 0.8) {
           // Caught prey dies now (v0.9.0); the predator naps fed.
@@ -624,6 +664,7 @@ export function stepEcosystem(eco, dt, env = {}) {
       predator.y + Math.sin(predator.wanderAngle) * 3,
       1.05,
       dt,
+      world,
     );
     keepInHabitat(eco, predator, false);
   }

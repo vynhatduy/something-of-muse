@@ -5,6 +5,25 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.10.0] — 2026-12-19
+
+Chủ vườn thấy vài con vật và thức ăn dưới biển, thú trên bờ như đi
+trên mặt nước, đề xuất bổ sung vật lý vào mô phỏng.
+
+### Added
+
+- **Vật lý di chuyển** (`src/physics.js`): quán tính tăng/giảm tốc
+  (nước ì hơn đất), sức cản địa hình — đầm lầy, rừng, đá, tuyết đi
+  chậm, cỏ nhanh, lội nước nông rất chậm — và độ dốc: lên núi ì
+  ạch, xuống dốc nhanh hơn, theo trường độ cao thật của đảo.
+- **Loài biển bơi thật**: thân chìm thấp, nửa dưới ngập nước, nhấp
+  nhô theo sóng và gợn vòng nước quanh thân, thay vì đứng trên mặt
+  biển như thú trên bờ. Đo mô phỏng xác nhận thú trên cạn không bao
+  giờ bước xuống nước (0 bước), cái kỳ là cách vẽ loài biển.
+- **Phù du trôi theo dòng** chậm và luôn ở trong nước; bụi quả không
+  còn mọc chồng lên nhau một chỗ và không mọc trên bãi cát sát mép
+  nước nữa.
+
 ## [0.9.1] — 2026-12-18
 
 Kiểm chứng lại v0.9.0 bằng mô phỏng dài với đồng hồ ngày–đêm chạy
