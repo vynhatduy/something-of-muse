@@ -195,13 +195,20 @@ function draw(tick) {
     // forwards ageing/breeding/death too, pause freezes animals,
     // and the hour advances inside each ecology substep so day/
     // night behaviour tracks the lamp.
+    const realDt = (tick - lastEcoTick) / 1000;
     const { steps, stepDt } = ecologySubsteps(
-      (tick - lastEcoTick) / 1000, CLOCK_SPEEDS[clockSpeedIndex], clockPaused,
+      realDt, CLOCK_SPEEDS[clockSpeedIndex], clockPaused,
     );
-    for (let i = 0; i < steps; i++) {
-      hour = advanceHour(hour, stepDt, 1);
-      islandDays += stepDt / 1440; // one island day = 1440 ecology seconds
+    // Calendar time follows real time x speed (v0.12.2), not the
+    // ecology substep cap: on a slow machine the frame cap was
+    // swallowing island time, so seasons never turned at x60.
+    if (!clockPaused) {
+      const calendarDt = Math.min(realDt, 1) * CLOCK_SPEEDS[clockSpeedIndex];
+      islandDays += calendarDt / 1440; // one island day = 1440 seconds at x1
+      hour = advanceHour(hour, calendarDt, 1);
       currentSeason = seasonAt(climateZone(world.seed), islandDays, world.season);
+    }
+    for (let i = 0; i < steps; i++) {
       if (ecosystem) {
         stepEcosystem(ecosystem, stepDt, { hour, weather: world.weather, season: currentSeason });
       }

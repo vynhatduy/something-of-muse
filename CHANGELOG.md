@@ -5,6 +5,19 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.12.2] — 2026-12-19
+
+Kiểm chứng trang thật ở ×60 trong 55 giây: mùa vẫn xuân. Nguyên
+nhân: lịch đảo chạy theo bước mô phỏng bị trần khung hình cắt, máy
+chậm thì thời gian đảo trôi chậm hơn tốc độ đã chọn.
+
+### Fixed
+
+- Giờ và lịch mùa chạy theo thời gian thật nhân tốc độ, tách khỏi
+  trần bước mô phỏng sinh thái. Ở ×60, một mùa ôn đới qua trong
+  khoảng 48 giây thật bất kể FPS; mô phỏng động vật vẫn giữ trần
+  ổn định như cũ.
+
 ## [0.12.1] — 2026-12-19
 
 Chủ vườn chưa thấy thay đổi mùa rõ ràng. Đúng: tán cây đổi màu nhẹ
