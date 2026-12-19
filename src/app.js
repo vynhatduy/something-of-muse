@@ -11,7 +11,7 @@ import { worldToSvg } from "./svg.js";
 import { AmbientPlayer } from "./audio.js";
 import { identityView, zoomAt, panBy } from "./view.js";
 import { createEcosystem, stepEcosystem } from "./ecology.js";
-import { advanceHour, CLOCK_SPEEDS } from "./clock.js";
+import { advanceHour, CLOCK_SPEEDS, ecologySubsteps } from "./clock.js";
 import {
   QUALITY_LEVELS,
   isQualitySetting,
@@ -188,14 +188,23 @@ let sliderHeld = false;
 
 function draw(tick) {
   if (tick && lastEcoTick) {
-    hour = advanceHour(hour, (tick - lastEcoTick) / 1000, CLOCK_SPEEDS[clockSpeedIndex], clockPaused);
+    // Speed and pause govern the whole island (v0.9.1): x60 fast-
+    // forwards ageing/breeding/death too, pause freezes animals,
+    // and the hour advances inside each ecology substep so day/
+    // night behaviour tracks the lamp.
+    const { steps, stepDt } = ecologySubsteps(
+      (tick - lastEcoTick) / 1000, CLOCK_SPEEDS[clockSpeedIndex], clockPaused,
+    );
+    for (let i = 0; i < steps; i++) {
+      hour = advanceHour(hour, stepDt, 1);
+      if (ecosystem) {
+        stepEcosystem(ecosystem, stepDt, { hour, weather: world.weather, season: world.season });
+      }
+    }
     if (!sliderHeld) {
       slider.value = String(hour);
       $("hour-label").textContent = formatHour(hour);
     }
-  }
-  if (ecosystem && tick && lastEcoTick) {
-    stepEcosystem(ecosystem, Math.min((tick - lastEcoTick) / 1000, 0.05), { hour, weather: world.weather, season: world.season });
   }
   lastEcoTick = tick;
   drawWorld(ctx, world, { hour, tick, quality, view, ecosystem });

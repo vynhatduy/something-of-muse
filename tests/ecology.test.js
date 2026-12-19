@@ -118,3 +118,44 @@ test("life cycle: births, deaths, bounded population", async () => {
   assert.ok(eco.prey.length > 0 && eco.prey.length <= 42, `prey bounded (${eco.prey.length})`);
   assert.ok(eco.predators.length <= 6, `predators bounded (${eco.predators.length})`);
 });
+
+test("speed fast-forwards the ecosystem, pause freezes it (v0.9.1)", async () => {
+  const { ecologySubsteps } = await import("../src/clock.js");
+  const slow = ecologySubsteps(0.016, 1, false);
+  assert.equal(slow.steps, 1);
+  const fast = ecologySubsteps(0.016, 60, false);
+  assert.ok(fast.steps >= 19 && fast.stepDt <= 0.05, "x60 is substepped, stable");
+  assert.ok(Math.abs(fast.steps * fast.stepDt - 0.96) < 1e-9, "x60 simulates 60x time");
+  assert.equal(ecologySubsteps(0.016, 60, true).steps, 0, "pause freezes animals");
+});
+
+test("long run with a cycling clock: islands do not empty out (v0.9.1)", () => {
+  // v0.9.0 was balanced at fixed noon; with real day/night cycling
+  // 17/20 sampled islands had no prey left after 60 minutes.
+  for (const seed of ["muse", "bánh mì 26", "errify", "duy"]) {
+    const eco = createEcosystem(generateWorld(seed));
+    let hour = 12;
+    for (let i = 0; i < 54000; i++) {
+      hour = (hour + 0.05 / 60) % 24;
+      stepEcosystem(eco, 0.05, { hour });
+    }
+    const prey = eco.prey.filter((a) => a.state !== "dead").length;
+    assert.ok(prey > 0, `${seed} still has prey after 45 cycling minutes (${prey})`);
+    assert.ok(eco.births > 0 && eco.deaths > 0, `${seed} had births and deaths`);
+  }
+});
+
+test("rainy islands: prey finish meals instead of sheltering mid-bite", () => {
+  // Seed "dao-31" is a rainy island: sheltering at hunger 0.45-0.75
+  // interrupted every meal, so in two simulated hours meals stayed
+  // at 0, nobody got fed enough to breed, and the population only
+  // survived on immigration. Eating animals must finish first.
+  const eco = createEcosystem(generateWorld("dao-31"));
+  assert.equal(eco.world.weather, "mưa rào");
+  let hour = 9;
+  for (let i = 0; i < 24000; i++) {
+    hour = (hour + 0.05 / 60) % 24;
+    stepEcosystem(eco, 0.05, { hour });
+  }
+  assert.ok(eco.meals > 0, `rainy prey completed meals (${eco.meals} in 20 min)`);
+});

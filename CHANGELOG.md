@@ -5,6 +5,40 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.9.1] — 2026-12-18
+
+Kiểm chứng lại v0.9.0 bằng mô phỏng dài với đồng hồ ngày–đêm chạy
+thật (bản cân bằng trước đo ở giờ trưa cố định) cho thấy hệ sinh
+thái chưa bền: sau 60 phút, 17/20 đảo mẫu không còn con mồi và
+19/20 không còn thú săn. Bản này sửa cân bằng, không đổi hình dạng
+đảo nào.
+
+### Fixed
+
+- **×60 giờ tua cả hệ sinh thái**, không chỉ nhãn giờ: động vật già
+  đi, sinh sản và chết nhanh gấp 60 lần (chia bước nhỏ để ổn định),
+  nút ⏸ đóng băng cả động vật. Trước đây để ×60 chỉ thấy giờ chạy
+  vọt còn dân số vẫn trôi theo thời gian thật.
+- **Hang trú ẩn**: con mồi về tới nhà thì chui vào hang, thú săn mất
+  dấu; con mồi đang ngủ/trú mưa không còn là mục tiêu. Trước đây
+  thú săn xóa sổ loài trên cạn trong đêm trong khi loài dưới nước
+  an toàn tuyệt đối.
+- **Tái định cư theo loài**: loài nào tuyệt chủng trên đảo mà thức
+  ăn còn đủ thì một cặp mới vượt biển tới; thú săn tuyệt chủng cũng
+  có một cặp bơi tới (trước đây chỉ một con cái, không thể sinh sản
+  nên dòng thú săn luôn đứt).
+- Thú săn đã no chủ động tìm bạn đời (trước đây chỉ một khung hình
+  khi tỉnh giấc), tuổi thọ dài hơn, tối đa 4 thú săn cùng lúc; con
+  mồi đã no vẫn tìm bạn đời trong mưa thay vì trú suốt.
+- Đo lại 20 đảo mẫu, 60 phút đồng hồ chạy thật: con mồi tuyệt chủng
+  0/20 (trước 17/20), thú săn hiện diện 77% nửa sau mô phỏng; test
+  hồi quy ghim mô phỏng dài với đồng hồ chạy và tốc độ ×60.
+- **Đảo mưa rào**: con mồi đang ăn dở không còn bị gọi về trú mưa
+  giữa bữa. Trước đây ngưỡng trú mưa (đói 0,45–0,75) cắt ngang mọi
+  bữa ăn nên đảo mưa không con nào ăn no để sinh sản — đo hạt giống
+  "dao-31" 2 giờ được 0 bữa ăn dù bụi quả đầy; sau sửa là 583 bữa,
+  sinh sản tăng từ 17 lên 57. Có test hồi quy riêng cho đảo mưa.
+
 ## [0.9.0] — 2026-12-18
 
 Chủ vườn yêu cầu mô phỏng thực tế hơn: sinh sản và cái chết, tỉ lệ
