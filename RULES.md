@@ -50,6 +50,13 @@ quyền tạo file workflow — xem CHANGELOG 0.1.0); một khi chủ vườn đ
 kích hoạt nó thành `.github/workflows/test.yml`, CI đỏ nghĩa là
 không được coi phiên bản đó là xong.
 
+Mỗi lần đẩy phải đẩy **toàn bộ** `src/*.js` cùng `index.html`,
+`styles.css`, `package.json`, `CHANGELOG.md`, `README.md`,
+`RULES.md` và `tests/` — không chọn lọc từng file theo trí nhớ.
+Bài học 0.10.1: quên `src/clock.js` làm trang thật mất bản đồ dù
+test local xanh. Sau khi đẩy, kiểm chứng trang thật hiện đúng
+phiên bản và đảo vẽ được rồi mới báo xong.
+
 ## 6. Không thu thập gì của người ghé vườn
 
 Không máy chủ, không analytics, không tracking, không cookie.

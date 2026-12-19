@@ -13,7 +13,9 @@ Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
   `src/clock.js` nhưng file đó bị quên khi đẩy lên repo, nên trình
   duyệt nạp module lỗi và canvas trống. Nay đẩy đủ `clock.js`, kèm
   test kiểm tra mọi import trong `src/` đều có export tương ứng để
-  lỗi thiếu file không lặp lại.
+  lỗi thiếu file không lặp lại. Luật 5 trong RULES.md cũng được bổ
+  sung: mỗi lần đẩy phải đẩy toàn bộ `src/*.js` và kiểm chứng trang
+  thật sau khi đẩy, theo yêu cầu của chủ vườn.
 
 ## [0.10.0] — 2026-12-19
 
