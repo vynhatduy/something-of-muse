@@ -5,6 +5,22 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.13.1] — 2026-12-19
+
+Chủ vườn bật ×60 vẫn thấy thức ăn tái sinh rất nhanh và vật quay
+quanh một nguồn — đúng, vì chờ 45–120 giây mô phỏng ở ×60 chỉ còn
+1–2 giây thật.
+
+### Changed
+
+- Nguồn bị ăn cạn chờ **10–20 phút mô phỏng** mới mọc lại ở chỗ
+  ngẫu nhiên (ở ×60 là 10–20 giây thật, nhìn thấy rõ); quả mọc lại
+  chậm hơn nữa. Bù lại nhiều nguồn hơn (36 bụi + 14 phù du) và cư
+  dân đói chậm hơn, mô phỏng một năm đảo dân số vẫn sống tốt.
+- **Tránh đông**: bụi nào đã có nhiều con bu vào thì trông "xa"
+  hơn trong mắt con khác, cả đàn tản ra khắp đảo thay vì quay
+  quanh một nguồn (đo mẫu đông nhất 2–4 con một nguồn).
+
 ## [0.13.0] — 2026-12-19
 
 Chủ vườn thấy nguồn thức ăn tái sinh quá nhanh, sinh vật toàn tập

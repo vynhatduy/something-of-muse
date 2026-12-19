@@ -57,7 +57,7 @@ export function createEcosystem(world) {
       world.cells[s.y * world.width + s.x] !== "beach",
   );
   const usedSpots = new Set();
-  for (let i = 0; i < Math.min(22, landSpots.length); i++) {
+  for (let i = 0; i < Math.min(36, landSpots.length); i++) {
     let spot = pick(rng, landSpots);
     for (let tries = 0; tries < 8 && usedSpots.has(spot.x + "," + spot.y); tries++) {
       spot = pick(rng, landSpots);
@@ -75,7 +75,7 @@ export function createEcosystem(world) {
   world.cells.forEach((biome, i) => {
     if (biome === "shallow" || biome === "sea") shallow.push(i);
   });
-  for (let i = 0; i < Math.min(10, shallow.length); i++) {
+  for (let i = 0; i < Math.min(14, shallow.length); i++) {
     const cell = pick(rng, shallow);
     foods.push({
       x: (cell % world.width) + 0.5,
@@ -443,11 +443,11 @@ export function stepEcosystem(eco, dt, env = {}) {
     }
     if (food.amount <= 0.05) {
       food.amount = 0;
-      food.respawnIn = range(rng, 45, 120) / Math.max(0.35, factors.regrowFactor);
+      food.respawnIn = range(rng, 600, 1200) / Math.max(0.35, factors.regrowFactor);
       continue;
     }
     if (food.amount < factors.foodCap) {
-      food.amount = Math.min(factors.foodCap, food.amount + dt * 0.006 * factors.regrowFactor);
+      food.amount = Math.min(factors.foodCap, food.amount + dt * 0.0015 * factors.regrowFactor);
     }
     if (food.aquatic) {
       // Plankton drifts on a slow current and stays in the water.
@@ -471,7 +471,7 @@ export function stepEcosystem(eco, dt, env = {}) {
     animal.age += dt;
     animal.breedCooldown = Math.max(0, animal.breedCooldown - dt);
     animal.sparkle = Math.max(0, animal.sparkle - dt);
-    animal.hunger = Math.min(1, animal.hunger + dt * 0.008 * (factors.isNight ? 0.45 : factors.isTwilight ? 1.25 : 1));
+    animal.hunger = Math.min(1, animal.hunger + dt * 0.004 * (factors.isNight ? 0.45 : factors.isTwilight ? 1.25 : 1));
     if (animal.hunger >= 0.98) {
       animal.starveIn -= dt;
     } else {
@@ -546,12 +546,22 @@ export function stepEcosystem(eco, dt, env = {}) {
       // Seek the nearest food with something left.
       let best = null;
       let bestDist = Infinity;
+      let bestScore = Infinity;
       for (const food of foods) {
         if (food.aquatic !== animal.aquatic || food.amount < 0.15) continue;
         const d = Math.hypot(food.x - animal.x, food.y - animal.y);
-        if (d < bestDist) {
+        // Crowding penalty (v0.13.1): a bush already mobbed by
+        // others looks far away, so the herd spreads over the
+        // island instead of orbiting one source.
+        let crowd = 0;
+        for (const other of prey) {
+          if (other !== animal && other.state !== "dead" && other.target === food) crowd++;
+        }
+        const score = d + crowd * 6 - food.amount * 2;
+        if (score < bestScore) {
           best = food;
           bestDist = d;
+          bestScore = score;
         }
       }
       // Stick with the current bush unless another is much closer,
@@ -562,7 +572,7 @@ export function stepEcosystem(eco, dt, env = {}) {
         animal.target.aquatic === animal.aquatic
       ) {
         const curDist = Math.hypot(animal.target.x - animal.x, animal.target.y - animal.y);
-        if (best && curDist < bestDist * 1.4) {
+        if (best && best === animal.target) {
           best = animal.target;
           bestDist = curDist;
         }
