@@ -538,11 +538,15 @@ export function drawWorld(
 
   // Trees: trunk, ground shadow, three canopy layers with a lit side.
   const forestRgb = hexToRgb(world.palette.colors.forest);
-  for (const tree of world.trees) {
+  world.trees.forEach((tree, treeIndex) => {
+    const floraTree = ecosystem?.flora?.trees[treeIndex];
+    const growth = floraTree ? 0.3 + floraTree.growth * 0.85 : 1;
+    const health = floraTree ? floraTree.health : 1;
+    const treeState = floraTree ? floraTree.state : "alive";
     const sway = Math.sin(seconds * 1.1 + tree.phase) * 1.4;
     const cx = (tree.x + 0.5) * cell + sway;
     const baseY = mapTop + (tree.y + 0.72) * cell;
-    const r = cell * 0.52 * tree.size;
+    const r = cell * 0.52 * tree.size * growth;
     ctx.save();
     if (quality.softShadows) {
       ctx.shadowColor = "rgba(30,45,28,0.45)";
@@ -553,7 +557,7 @@ export function drawWorld(
     ctx.ellipse(cx + r * 0.25, baseY + 2, r * 0.85, r * 0.3, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    ctx.strokeStyle = "#6b4a2f";
+    ctx.strokeStyle = treeState === "burned" ? "#2b2320" : treeState === "dead" ? "#8a7a68" : "#6b4a2f";
     ctx.lineWidth = Math.max(1.4, cell * 0.11 * tree.size);
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -571,14 +575,37 @@ export function drawWorld(
       [-0.48, 0.14, 0.46, -0.02],
       [0.05, -0.62, 0.4, 0.3],
     ].slice(0, quality.treeLayers);
-    for (const [dx, dy, scale, lift] of layers) {
-      const c = forestRgb.map((v) => (lift >= 0 ? v + (255 - v) * lift : v * (1 + lift)));
-      ctx.fillStyle = rgbString(c, 0.96);
-      ctx.beginPath();
-      ctx.arc(topX + dx * r, topY + dy * r, r * scale, 0, Math.PI * 2);
-      ctx.fill();
+    if (treeState !== "burned") {
+      for (const [dx, dy, scale, lift] of layers) {
+        let c = forestRgb.map((v) => (lift >= 0 ? v + (255 - v) * lift : v * (1 + lift)));
+        if (treeState === "dead") c = [150, 138, 120];
+        else if (health < 0.75) {
+          // Withering: green drains toward dry yellow-brown.
+          const dry = [196, 164, 84];
+          const k = (0.75 - health) / 0.75;
+          c = c.map((v, i) => v + (dry[i] - v) * k);
+        }
+        ctx.fillStyle = rgbString(c, treeState === "dead" ? 0.55 : 0.96);
+        ctx.beginPath();
+        ctx.arc(topX + dx * r, topY + dy * r, r * scale * (treeState === "dead" ? 0.6 : 1), 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-  }
+    if (treeState === "burning") {
+      for (let f = 0; f < 5; f++) {
+        const fx = topX + Math.sin(seconds * 9 + tree.phase + f * 2.1) * r * 0.5;
+        const fy = topY - Math.abs(Math.sin(seconds * 7 + f * 1.7)) * r * 0.9;
+        const flame = ctx.createRadialGradient(fx, fy, 1, fx, fy, r * 0.55);
+        flame.addColorStop(0, "rgba(255,220,120,0.95)");
+        flame.addColorStop(0.55, "rgba(255,130,40,0.8)");
+        flame.addColorStop(1, "rgba(200,60,20,0)");
+        ctx.fillStyle = flame;
+        ctx.beginPath();
+        ctx.arc(fx, fy, r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
 
   // Creatures: with an ecosystem they graze, flee and hunt (v0.6.0);
   // without one they wander their home cells as before.

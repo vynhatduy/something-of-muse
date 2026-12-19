@@ -5,6 +5,27 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.11.0] — 2026-12-19
+
+Chủ vườn treo thử ×60 thấy hợp lý, đề xuất cây cối phát triển phụ
+thuộc thời tiết: khô quá cháy rừng/chết khô, ẩm quá cây không ưa
+nước chết, cây cao dễ bị sét đánh trong mưa bão gây cháy rừng.
+
+### Added
+
+- **Hệ cây sống** (`src/flora.js`): mỗi cây có độ lớn, sức khỏe và
+  gu độ ẩm theo quần xã (cây đầm lầy ưa ẩm, cây cồn cát ưa khô).
+  Độ ẩm đất toàn đảo đổi theo thời tiết, mùa, giờ và các đợt thời
+  tiết ghé qua: mưa rào, bão, hạn nóng.
+- Cây khỏe lớn dần thành cây cao; khô quá hoặc ẩm quá so với gu thì
+  héo dần (tán ngả vàng nâu) rồi chết khô/úng, sau đó mầm non mọc
+  lại khi đất dễ sống.
+- **Cháy rừng**: cây khô yếu trong đợt hạn có thể tự bốc cháy, lửa
+  lan sang cây kề bên khi đất khô, cháy xong còn thân đen rồi mầm
+  xanh mọc lại.
+- **Sét đánh cây cao**: trong bão, cây càng cao càng dễ bị sét;
+  đất khô hoặc cây yếu thì cháy, đất ẩm cây khỏe thì chỉ bị thương.
+
 ## [0.10.1] — 2026-12-19
 
 ### Fixed

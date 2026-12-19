@@ -19,6 +19,7 @@
 import { rngFromSeed, range, pick } from "./prng.js";
 import { BIOMES } from "./world.js";
 import { terrainFactor, slopeFactor, integrateVelocity } from "./physics.js";
+import { createFlora, stepFlora } from "./flora.js";
 
 const PREDATOR_NAMES = ["Cáo Mù Sương", "Sói Nhỏ", "Mèo Rừng", "Cáo Đỏ", "Linh Miêu Nhỏ"];
 
@@ -130,7 +131,7 @@ export function createEcosystem(world) {
   }
 
   return {
-    world, foods, prey, predators, time: 0, catches: 0, meals: 0,
+    world, foods, prey, predators, flora: createFlora(world, rng), time: 0, catches: 0, meals: 0,
     births: 0, deaths: 0, baselinePrey: Math.max(1, prey.filter((p) => !p.aquatic).length), rng,
   };
 }
@@ -382,6 +383,11 @@ export function stepEcosystem(eco, dt, env = {}) {
   dt = Math.min(dt, 0.05);
   eco.time += dt;
   const { world, foods, prey, predators, rng } = eco;
+  stepFlora(eco.flora, dt, {
+    hour: env.hour ?? 12,
+    weather: env.weather ?? world.weather,
+    season: env.season ?? world.season,
+  }, rng);
   const factors = environmentFactors(
     env.hour ?? 12,
     env.weather ?? world.weather,

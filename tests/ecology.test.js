@@ -200,3 +200,38 @@ test("every src import resolves to a real export (no missing file on deploy)", a
     }
   }
 });
+
+test("flora: trees grow, drought and waterlogging kill, storms strike tall trees", async () => {
+  const { createFlora, stepFlora } = await import("../src/flora.js");
+  const world = generateWorld("bánh mì 26");
+  let seed = 42;
+  const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+
+  const flora = createFlora(world, rng);
+  assert.equal(flora.trees.length, world.trees.length);
+  const before = flora.trees[0].growth;
+  flora.event = null; flora.eventIn = 1e9; flora.moisture = flora.trees[0].optimum;
+  for (let i = 0; i < 2000; i++) stepFlora(flora, 0.05, { hour: 0, weather: "nắng trong", season: "mùa xuân" }, rng);
+  assert.ok(flora.trees[0].growth >= before, "healthy tree grows");
+
+  const dry = createFlora(world, rng);
+  dry.event = "drought"; dry.eventIn = 1e9; dry.moisture = 0.03;
+  for (let i = 0; i < 20000; i++) stepFlora(dry, 0.05, { hour: 12, weather: "nắng trong", season: "mùa hạ" }, rng);
+  assert.ok(dry.trees.some((t) => t.state === "dead" || t.state === "burned" || t.health < 0.4),
+    "drought withers or kills trees");
+
+  const wet = createFlora(world, rng);
+  for (const t of wet.trees) { t.optimum = 0.22; t.tolerance = 0.24; }
+  wet.event = "rain"; wet.eventIn = 1e9; wet.moisture = 0.97;
+  for (let i = 0; i < 20000; i++) stepFlora(wet, 0.05, { hour: 12, weather: "mưa rào", season: "mùa xuân" }, rng);
+  assert.ok(wet.trees.some((t) => t.state === "dead" || t.health < 0.4),
+    "waterlogging kills dry-loving trees");
+
+  const storm = createFlora(world, rng);
+  for (const t of storm.trees) { t.growth = 1; t.health = 0.6; }
+  storm.event = "storm"; storm.eventIn = 1e9; storm.moisture = 0.4;
+  for (let i = 0; i < 20000 && storm.lightningStrikes === 0; i++) {
+    stepFlora(storm, 0.05, { hour: 12, weather: "mưa rào", season: "mùa hạ" }, rng);
+  }
+  assert.ok(storm.lightningStrikes > 0, "lightning strikes tall trees in storms");
+});
