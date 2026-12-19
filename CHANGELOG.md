@@ -5,6 +5,21 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.14.0] — 2026-12-19
+
+Chủ vườn gửi ảnh: hai thanh trắng trên/dưới che đảo, nhìn khó chịu;
+đề xuất ẩn đi, di chuột mới hiện, nền trong suốt, chỉ để lại toàn
+màn hình ở góc dưới.
+
+### Changed
+
+- Hai thanh HUD thành kính mờ trong suốt hơn hẳn, **tự ẩn sau 3
+  giây** không động chuột (trước chỉ ẩn khi toàn màn hình); di
+  chuột, chạm, hoặc Tab tới điều khiển là hiện lại. Đang gõ hạt
+  giống thì không ẩn giữa chừng.
+- Nút toàn màn hình ⛶ tách khỏi thanh trên, nằm riêng ở **góc dưới
+  phải**, mờ nhẹ và luôn bấm được kể cả khi HUD đã ẩn.
+
 ## [0.13.1] — 2026-12-19
 
 Chủ vườn bật ×60 vẫn thấy thức ăn tái sinh rất nhanh và vật quay

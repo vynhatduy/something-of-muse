@@ -323,18 +323,25 @@ canvas.addEventListener("keydown", (event) => {
   else if (event.key.toLowerCase() === "f") toggleFullscreen();
 });
 
-// In fullscreen the HUD fades out when idle and returns on movement.
+// HUD bars fade away when idle — always, not only in fullscreen
+// (v0.14.0, garden owner's request) — and return on mouse move,
+// touch, or keyboard focus. The corner fullscreen button stays.
 let hudIdleTimer = null;
 function wakeHud() {
   stage.classList.remove("hud-idle");
   clearTimeout(hudIdleTimer);
-  if (document.fullscreenElement) {
-    hudIdleTimer = setTimeout(() => stage.classList.add("hud-idle"), 2800);
-  }
+  hudIdleTimer = setTimeout(() => {
+    const tag = document.activeElement?.tagName;
+    if (tag !== "INPUT" && tag !== "SELECT" && tag !== "TEXTAREA") {
+      stage.classList.add("hud-idle");
+    }
+  }, 3000);
 }
 stage.addEventListener("pointermove", wakeHud);
 stage.addEventListener("pointerdown", wakeHud);
+stage.addEventListener("focusin", wakeHud);
 document.addEventListener("fullscreenchange", wakeHud);
+wakeHud();
 
 let lastDrawnAt = 0;
 let frameSamples = [];

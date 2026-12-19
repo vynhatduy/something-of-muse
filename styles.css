@@ -228,8 +228,8 @@ canvas#island:active { cursor: grabbing; }
   align-items: center;
   padding: 0.55rem 0.7rem;
   border-radius: 16px;
-  background: rgba(255, 253, 246, 0.82);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 253, 246, 0.38);
+  backdrop-filter: blur(10px) saturate(1.2);
   box-shadow: 0 8px 24px rgba(35, 60, 55, 0.18);
   transition: opacity 0.35s ease;
   z-index: 2;
@@ -254,6 +254,25 @@ canvas#island:active { cursor: grabbing; }
 }
 .hud-hint:empty { display: none; }
 .stage-controls { padding: 0.55rem 0.7rem; }
+
+/* Fullscreen corner button: stays visible (faint) even when the
+   HUD bars have faded away (v0.14.0, garden owner's request). */
+#fullscreen-button {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  z-index: 3;
+  min-width: 2.6rem;
+  padding: 0.45rem 0.7rem;
+  font-size: 1.05rem;
+  line-height: 1;
+  background: rgba(255, 253, 246, 0.45);
+  backdrop-filter: blur(8px);
+  opacity: 0.75;
+  transition: opacity 0.35s ease;
+}
+#fullscreen-button:hover, #fullscreen-button:focus-visible { opacity: 1; }
+.hud-bottom { right: 4.6rem; }
 
 /* Fullscreen: the diorama fills the screen, HUD floats over it and
    fades away when idle (app.js toggles .hud-idle). */
