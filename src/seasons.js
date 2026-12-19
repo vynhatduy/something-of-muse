@@ -34,12 +34,12 @@ export function seasonAt(zone, islandDays, startSeason = "") {
 
 export function seasonFactors(season) {
   switch (season) {
-    case "mùa xuân": return { regrow: 1.6, moistureRate: 0.0004, foodCap: 1 };
-    case "mùa hạ": return { regrow: 1.1, moistureRate: -0.0012, foodCap: 1 };
-    case "mùa thu": return { regrow: 1.4, moistureRate: 0.0002, foodCap: 1 };
-    case "mùa đông": return { regrow: 0.35, moistureRate: 0.0003, foodCap: 0.55 };
-    case "mùa khô": return { regrow: 0.45, moistureRate: -0.0018, foodCap: 0.7 };
-    case "mùa mưa": return { regrow: 1.9, moistureRate: 0.0018, foodCap: 1 };
-    default: return { regrow: 1, moistureRate: 0, foodCap: 1 };
+    case "mùa xuân": return { regrow: 1.6, moistureTarget: 0.58, foodCap: 1 };
+    case "mùa hạ": return { regrow: 1.1, moistureTarget: 0.38, foodCap: 1 };
+    case "mùa thu": return { regrow: 1.4, moistureTarget: 0.54, foodCap: 1 };
+    case "mùa đông": return { regrow: 0.35, moistureTarget: 0.5, foodCap: 0.55 };
+    case "mùa khô": return { regrow: 0.45, moistureTarget: 0.26, foodCap: 0.7 };
+    case "mùa mưa": return { regrow: 1.9, moistureTarget: 0.8, foodCap: 1 };
+    default: return { regrow: 1, moistureTarget: 0.52, foodCap: 1 };
   }
 }

@@ -38,6 +38,14 @@ function isWater(world, x, y) {
   return !BIOMES[world.cells[cy * world.width + cx]].land;
 }
 
+// A newborn/immigrant offset by up to half a cell from its mother or
+// home can land across the shoreline (v0.12.2: a land pup born in the
+// shallows). Fall back to the parent's own spot, which is in habitat.
+function spawnPoint(world, aquatic, x, y, fallbackX, fallbackY) {
+  const ok = aquatic ? isWater : isLand;
+  return ok(world, x, y) ? { x, y } : { x: fallbackX, y: fallbackY };
+}
+
 export function createEcosystem(world) {
   const rng = rngFromSeed(world.seed, "ecology");
 
@@ -131,9 +139,12 @@ export function createEcosystem(world) {
     });
   }
 
+  // Flora draws from its own stream (v0.12.2): tuning trees must not
+  // reshuffle every animal's life, and vice versa.
+  const floraRng = rngFromSeed(world.seed, "flora");
   return {
-    world, foods, prey, predators, flora: createFlora(world, rng), time: 0, catches: 0, meals: 0,
-    births: 0, deaths: 0, baselinePrey: Math.max(1, prey.filter((p) => !p.aquatic).length), rng,
+    world, foods, prey, predators, flora: createFlora(world, floraRng), time: 0, catches: 0, meals: 0,
+    births: 0, deaths: 0, baselinePrey: Math.max(1, prey.filter((p) => !p.aquatic).length), rng, floraRng,
   };
 }
 
@@ -274,10 +285,15 @@ function tryBreedPrey(eco, dt, factor) {
     const species = eco.world.species[speciesIndex];
     const home = species.members[0] || { x: 10, y: 10 };
     for (const sex of ["male", "female"]) {
+      const spot = spawnPoint(
+        eco.world, species.aquatic,
+        home.x + 0.5 + (rng() - 0.5), home.y + 0.5 + (rng() - 0.5),
+        home.x + 0.5, home.y + 0.5,
+      );
       prey.push({
         speciesIndex, aquatic: species.aquatic,
         homeX: home.x + 0.5, homeY: home.y + 0.5,
-        x: home.x + 0.5 + (rng() - 0.5), y: home.y + 0.5 + (rng() - 0.5),
+        x: spot.x, y: spot.y,
         vx: 0, vy: 0, hunger: 0.35, state: "wander", target: null,
         wanderAngle: range(rng, 0, Math.PI * 2), sparkle: 1,
         facingRight: true, sex,
@@ -304,11 +320,15 @@ function tryBreedPrey(eco, dt, factor) {
       a.hunger = Math.min(1, a.hunger + 0.25);
       const litter = rng() < 0.45 * factor ? 2 : 1;
       for (let i = 0; i < litter; i++) {
+        const spot = spawnPoint(
+          eco.world, a.aquatic,
+          a.x + (rng() - 0.5), a.y + (rng() - 0.5), a.x, a.y,
+        );
         prey.push({
           speciesIndex: a.speciesIndex,
           aquatic: a.aquatic,
           homeX: a.homeX, homeY: a.homeY,
-          x: a.x + (rng() - 0.5), y: a.y + (rng() - 0.5),
+          x: spot.x, y: spot.y,
           vx: 0, vy: 0, hunger: 0.3, state: "wander", target: null,
           wanderAngle: range(rng, 0, Math.PI * 2), sparkle: 1,
           facingRight: a.facingRight,
@@ -336,9 +356,14 @@ function tryBreedPredators(eco, dt, factor) {
     // A pair swims over together (v0.9.1): the lone immigrant of
     // v0.9.0 could never breed, so the line always died with her.
     for (const sex of ["male", "female"]) {
+      const spot = spawnPoint(
+        eco.world, false,
+        den.x + 0.5 + (rng() - 0.5), den.y + 0.5 + (rng() - 0.5),
+        den.x + 0.5, den.y + 0.5,
+      );
       predators.push({
         name: PREDATOR_NAMES[Math.floor(rng() * PREDATOR_NAMES.length)],
-        x: den.x + 0.5 + (rng() - 0.5), y: den.y + 0.5 + (rng() - 0.5),
+        x: spot.x, y: spot.y,
         vx: 0, vy: 0, hunger: 0.4,
         state: "prowl", napIn: 0,
         wanderAngle: range(rng, 0, Math.PI * 2), facingRight: true,
@@ -384,7 +409,7 @@ export function stepEcosystem(eco, dt, env = {}) {
     hour: env.hour ?? 12,
     weather: env.weather ?? world.weather,
     season: env.season ?? world.season,
-  }, rng);
+  }, eco.floraRng ?? rng);
   const factors = environmentFactors(
     env.hour ?? 12,
     env.weather ?? world.weather,

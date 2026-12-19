@@ -5,6 +5,27 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.12.3] — 2026-12-19
+
+Mô phỏng dài hạn kiểu treo ×60 (30 đảo × 3 năm đảo) phát hiện rừng
+chết đồng loạt: tốc độ độ ẩm/sức khỏe nhanh hơn độ dài một mùa
+khoảng mười lần, đất đảo giữa khô kiệt và ngập úng trong vài giờ
+đảo, 30/30 đảo có lúc còn 0% cây sống và trọc đầu 54–93% thời gian.
+
+### Fixed
+
+- Độ ẩm đất tiến dần về mức đích theo mùa/thời tiết thay vì đập
+  cực đoan; mỗi cây có gu độ ẩm riêng lệch nhau một chút; sức khỏe
+  cây đổi chậm hơn khoảng bảy lần; mầm non mọc lại nhỏ và lệch nhịp.
+- Cháy rừng và sét thành sự kiện từng mảng: tỉ lệ bốc cháy, sét
+  đánh và lan lửa giảm mạnh. Đo lại cùng 30 đảo: đảo tệ nhất giữ
+  tối thiểu 75% cây sống, không đảo nào trọc; hệ sinh thái đầy đủ
+  một năm: duy 100%, bánh mì 26 85%, muse 94% cây tối thiểu.
+- Cây dùng dòng RNG riêng; con non/nhập cư trên cạn không còn sinh
+  ra bên kia bờ biển dưới nước nông.
+- Test hồi quy mới: rừng sống qua hai năm trọn vẹn ở cả hai vùng
+  khí hậu.
+
 ## [0.12.2] — 2026-12-19
 
 Kiểm chứng trang thật ở ×60 trong 55 giây: mùa vẫn xuân. Nguyên

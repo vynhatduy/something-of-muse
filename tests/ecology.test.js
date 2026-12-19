@@ -205,7 +205,14 @@ test("flora: trees grow, drought and waterlogging kill, storms strike tall trees
   const { createFlora, stepFlora } = await import("../src/flora.js");
   const world = generateWorld("bánh mì 26");
   let seed = 42;
-  const rng = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  // mulberry32: the old LCG lost low bits in JS floats and could
+  // never roll the rare-event probabilities flora now uses.
+  const rng = () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 
   const flora = createFlora(world, rng);
   assert.equal(flora.trees.length, world.trees.length);
@@ -251,5 +258,37 @@ test("seasons: seed picks tropical two or temperate four, year cycles", async ()
   );
   assert.equal(seasonAt("temperate", DAYS_PER_YEAR, "mùa xuân"), "mùa xuân", "year wraps");
   assert.ok(seasonFactors("mùa mưa").regrow > seasonFactors("mùa khô").regrow);
-  assert.ok(seasonFactors("mùa khô").moistureRate < 0);
+  assert.ok(seasonFactors("mùa khô").moistureTarget < seasonFactors("mùa mưa").moistureTarget);
+});
+
+test("flora: forest survives full years of seasons without going bald", async () => {
+  // Regression (v0.12.2): moisture/health once moved ~10x faster than
+  // a season, so every island's forest died and resprouted in sync
+  // and sat at 0% living trees most of the time. Measure two full
+  // island years with the season clock cycling, both climate zones.
+  const { createFlora, stepFlora } = await import("../src/flora.js");
+  const { climateZone, seasonAt, DAYS_PER_YEAR } = await import("../src/seasons.js");
+  const { rngFromSeed } = await import("../src/prng.js");
+  for (const seed of ["duy", "bánh mì 26"]) {
+    const world = generateWorld(seed);
+    const rng = rngFromSeed(world.seed, "ecology");
+    const flora = createFlora(world, rng);
+    const total = flora.trees.length;
+    let minAlive = 1;
+    let aliveSum = 0;
+    let samples = 0;
+    const seconds = 2 * DAYS_PER_YEAR * 1440;
+    for (let t = 0; t < seconds; t += 2) {
+      const season = seasonAt(climateZone(world.seed), t / 1440, world.season);
+      stepFlora(flora, 2, { hour: (t / 60) % 24, weather: world.weather, season }, rng);
+      if (t >= 1440 && t % 120 === 0) {
+        const alive = flora.trees.filter((tree) => tree.state === "alive").length / total;
+        minAlive = Math.min(minAlive, alive);
+        aliveSum += alive;
+        samples++;
+      }
+    }
+    assert.ok(minAlive > 0.5, `${seed}: forest never collapses (min ${(minAlive * 100).toFixed(0)}% alive)`);
+    assert.ok(aliveSum / samples > 0.8, `${seed}: forest mostly standing (avg ${((aliveSum / samples) * 100).toFixed(0)}% alive)`);
+  }
 });
