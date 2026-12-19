@@ -185,3 +185,18 @@ test("physics: terrain resistance, slope, inertia, no walking on water", async (
   const bushSpots = new Set(eco.foods.filter((f) => !f.aquatic).map((f) => `${f.x},${f.y}`));
   assert.equal(bushSpots.size, eco.foods.filter((f) => !f.aquatic).length, "bushes do not stack");
 });
+
+test("every src import resolves to a real export (no missing file on deploy)", async () => {
+  const fs = await import("node:fs");
+  const files = fs.readdirSync(new URL("../src", import.meta.url)).filter((f) => f.endsWith(".js"));
+  for (const file of files) {
+    const source = fs.readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+    for (const match of source.matchAll(/import\s*\{([^}]+)\}\s*from\s*"\.\/([\w.-]+)"/g)) {
+      const names = match[1].split(",").map((s) => s.trim().split(" as ")[0]).filter(Boolean);
+      const mod = await import(`../src/${match[2]}`);
+      for (const name of names) {
+        assert.ok(name in mod, `${file} imports ${name} from ${match[2]} but it is not exported`);
+      }
+    }
+  }
+});

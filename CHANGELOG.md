@@ -5,6 +5,16 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.10.1] — 2026-12-19
+
+### Fixed
+
+- **Mất bản đồ trên trang thật**: v0.9.1 thêm `ecologySubsteps` vào
+  `src/clock.js` nhưng file đó bị quên khi đẩy lên repo, nên trình
+  duyệt nạp module lỗi và canvas trống. Nay đẩy đủ `clock.js`, kèm
+  test kiểm tra mọi import trong `src/` đều có export tương ứng để
+  lỗi thiếu file không lặp lại.
+
 ## [0.10.0] — 2026-12-19
 
 Chủ vườn thấy vài con vật và thức ăn dưới biển, thú trên bờ như đi
