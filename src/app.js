@@ -84,7 +84,7 @@ function updatePopulationLabels() {
     } else {
       const index = Number(key.split("-")[1]);
       const n = ecosystem.prey.filter((p) => p.speciesIndex === index && p.state !== "dead").length;
-      const species = world.species[index];
+      const species = (ecosystem?.species ?? world.species)[index];
       el.textContent = `sống ở ${species.habitatLabel.toLowerCase()} · ${n} cá thể đang sống`;
     }
   });
@@ -162,7 +162,7 @@ function renderInfo() {
   });
   $("species-grid").replaceChildren(
     ...predatorCards,
-    ...world.species.map((species, index) => {
+    ...(ecosystem?.species ?? world.species).map((species, index) => {
       const card = document.createElement("article");
       card.className = "species";
       card.style.setProperty("--species-color", `hsl(${species.hue} 62% 52%)`);
@@ -259,7 +259,7 @@ function updateAnimalPanel(tick = 0) {
   panelUpdatedAt = tick;
   const a = selectedAnimal;
   const isPredator = ecosystem.predators.includes(a);
-  const species = isPredator ? null : world.species[a.speciesIndex];
+  const species = isPredator ? null : (ecosystem.species ?? world.species)[a.speciesIndex];
   const name = isPredator ? a.name : species.name;
   const hp = a.state === "dead" ? 0 : animalHealth(a);
   const genes = (a.genes ?? []).filter((g) => TRAITS[g]);

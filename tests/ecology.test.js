@@ -339,3 +339,16 @@ test("mutations: inheritance, new traits, and gene combinations", async () => {
     assert.ok(Array.isArray(a.genes) && a.geneFx && a.geneFx.speed > 0);
   }
 });
+
+test("more species and tree types, founding island unchanged", () => {
+  const world = generateWorld("duy");
+  const eco = createEcosystem(world);
+  assert.equal(world.species.length, 3, "founding species untouched");
+  assert.equal(eco.species.length, 6, "three extra resident species");
+  assert.equal(new Set(eco.species.map((s) => s.name)).size, 6, "distinct names");
+  for (const s of eco.species.slice(3)) {
+    assert.ok(s.members.length > 0 && s.trait && s.diet && s.call);
+  }
+  const types = new Set(eco.flora.trees.map((t) => t.type));
+  assert.ok(types.size >= 3, `varied trees: ${[...types].join(",")}`);
+});

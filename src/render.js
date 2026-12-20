@@ -575,7 +575,22 @@ export function drawWorld(
       [-0.48, 0.14, 0.46, -0.02],
       [0.05, -0.62, 0.4, 0.3],
     ].slice(0, quality.treeLayers);
-    if (treeState !== "burned") {
+    const treeType = floraTree?.type ?? "round";
+    if (treeState !== "burned" && treeState !== "dead" && treeType === "palm") {
+      // Palm: arching fronds from the crown (v0.17.0 tree types).
+      ctx.strokeStyle = rgbString(forestRgb.map((v) => v + (120 - v) * 0.25), 0.95);
+      ctx.lineWidth = Math.max(1.6, cell * 0.09);
+      for (let f = 0; f < 7; f++) {
+        const angle = Math.PI * (0.08 + f * 0.14);
+        ctx.beginPath();
+        ctx.moveTo(topX, topY + r * 0.25);
+        ctx.quadraticCurveTo(
+          topX + Math.cos(angle) * r * 1.1, topY - Math.sin(angle) * r * 0.75,
+          topX + Math.cos(angle) * r * 1.55, topY - Math.sin(angle) * r * 0.35 + r * 0.35,
+        );
+        ctx.stroke();
+      }
+    } else if (treeState !== "burned") {
       for (const [dx, dy, scale, lift] of layers) {
         let c = forestRgb.map((v) => (lift >= 0 ? v + (255 - v) * lift : v * (1 + lift)));
         if (treeState === "dead") c = [150, 138, 120];
@@ -589,9 +604,33 @@ export function drawWorld(
           const k = (0.75 - health) / 0.75;
           c = c.map((v, i) => v + (dry[i] - v) * k);
         }
+        if (treeState !== "dead" && treeType === "blossom") {
+          c = c.map((v, i) => v + ([244, 168, 196][i] - v) * 0.65);
+        }
         ctx.fillStyle = rgbString(c, treeState === "dead" ? 0.55 : 0.96);
         ctx.beginPath();
-        ctx.arc(topX + dx * r, topY + dy * r, r * scale * (treeState === "dead" ? 0.6 : 1), 0, Math.PI * 2);
+        if (treeState !== "dead" && treeType === "pine") {
+          const px = topX + dx * r * 0.45;
+          const py = topY + dy * r - r * 0.35;
+          const pw = r * scale * 0.85;
+          ctx.moveTo(px, py - pw * 1.15);
+          ctx.lineTo(px - pw * 0.62, py + pw * 0.75);
+          ctx.lineTo(px + pw * 0.62, py + pw * 0.75);
+          ctx.closePath();
+        } else if (treeState !== "dead" && treeType === "willow") {
+          ctx.ellipse(topX + dx * r, topY + dy * r + r * 0.28, r * scale * 0.62, r * scale * 1.05, 0, 0, Math.PI * 2);
+        } else {
+          ctx.arc(topX + dx * r, topY + dy * r, r * scale * (treeState === "dead" ? 0.6 : 1), 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+    }
+    if (treeState === "alive" && treeType === "fruit") {
+      ctx.fillStyle = "rgba(230, 90, 60, 0.95)";
+      for (let f = 0; f < 6; f++) {
+        const angle = tree.phase + f * 1.05;
+        ctx.beginPath();
+        ctx.arc(topX + Math.cos(angle) * r * 0.62, topY + Math.sin(angle) * r * 0.5, Math.max(1.6, cell * 0.09), 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -615,7 +654,7 @@ export function drawWorld(
   // without one they wander their home cells as before.
   if (ecosystem) {
     for (const animal of ecosystem.prey) {
-      const species = world.species[animal.speciesIndex];
+      const species = (ecosystem.species ?? world.species)[animal.speciesIndex];
       const dead = animal.state === "dead";
       const hop = dead ? 0 : animal.state === "flee"
         ? Math.abs(Math.sin(seconds * 11 + animal.homeX)) * -cell * 0.16

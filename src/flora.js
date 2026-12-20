@@ -33,8 +33,16 @@ export function createFlora(world, rng) {
   const trees = world.trees.map((tree) => {
     const biome = world.cells[tree.y * world.width + tree.x];
     const pref = MOISTURE_PREFERENCE[biome] ?? MOISTURE_PREFERENCE.forest;
+    const typeRoll = rng();
+    const type = biome === "beach" ? "palm"
+      : biome === "rock" || biome === "snow" ? "pine"
+      : biome === "swamp" ? "willow"
+      : typeRoll < 0.45 ? "round"
+      : typeRoll < 0.65 ? "blossom"
+      : typeRoll < 0.85 ? "fruit"
+      : "pine";
     return {
-      x: tree.x, y: tree.y, biome,
+      x: tree.x, y: tree.y, biome, type,
       // Individual variation: without it every tree of a biome shares
       // one threshold and the forest dies/resprouts all at once.
       optimum: pref.optimum + (rng() - 0.5) * 0.18,

@@ -5,6 +5,23 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.17.0] — 2026-12-20
+
+Chủ vườn đề xuất thêm nhiều loài vật hơn cho sinh động, cả cây cối
+nữa.
+
+### Added
+
+- **Ba loài cư dân phụ** mỗi đảo (tổng 6 loài): tên, môi trường
+  sống, tập tính, thức ăn, tiếng gọi, màu và kích thước riêng,
+  sinh từ dòng hạt giống riêng nên đảo cũ và ba loài sáng lập giữ
+  nguyên. Loài phụ cũng ăn, sinh sản, đột biến, bị săn và có thẻ
+  cư dân + thẻ thông tin khi bấm vào như loài gốc.
+- **Nhiều kiểu cây**: cây tròn, thông (tán tam giác), cọ (lá xòe
+  ở bãi cát), liễu (tán rủ ở đầm lầy), cây hoa (tán hồng), cây
+  quả (chấm quả đỏ) — phân theo vùng đất, vẫn lớn/héo/cháy/sét
+  như trước.
+
 ## [0.16.1] — 2026-12-20
 
 Thẻ thông tin hiện tên môi trường sống tiếng Việt thay vì mã nội bộ.

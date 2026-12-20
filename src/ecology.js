@@ -22,6 +22,7 @@ import { terrainFactor, slopeFactor, integrateVelocity } from "./physics.js";
 import { createFlora, stepFlora } from "./flora.js";
 import { seasonFactors } from "./seasons.js";
 import { founderGenes, inheritGenes, geneEffects } from "./genetics.js";
+import { extraSpecies } from "./species.js";
 
 // Attach genes + precomputed effects; lifespan scales once at birth.
 function withGenes(animal, genes) {
@@ -96,7 +97,10 @@ export function createEcosystem(world) {
   }
 
   const prey = [];
-  world.species.forEach((species, speciesIndex) => {
+  // More resident species (v0.17.0) from their own stream; the
+  // founding three and the island shape stay exactly as planted.
+  const species = [...world.species, ...extraSpecies(world, rngFromSeed(world.seed, "extra-species"))];
+  species.forEach((species, speciesIndex) => {
     species.members.forEach((member) => {
       prey.push(withGenes({
         speciesIndex,
@@ -152,7 +156,7 @@ export function createEcosystem(world) {
   // reshuffle every animal's life, and vice versa.
   const floraRng = rngFromSeed(world.seed, "flora");
   return {
-    world, foods, prey, predators, flora: createFlora(world, floraRng), time: 0, catches: 0, meals: 0,
+    world, species, foods, prey, predators, flora: createFlora(world, floraRng), time: 0, catches: 0, meals: 0,
     births: 0, deaths: 0, baselinePrey: Math.max(1, prey.filter((p) => !p.aquatic).length), rng, floraRng,
   };
 }
@@ -291,14 +295,14 @@ function tryBreedPrey(eco, dt, factor) {
   // Colonisation: a near-empty island whose bushes are full draws a
   // new pair across the water (v0.9.1). Without it, one bad night
   // left the diorama empty forever.
-  const extinctSpecies = eco.world.species.findIndex(
+  const extinctSpecies = eco.species.findIndex(
     (_, i) => !alive.some((a) => a.speciesIndex === i),
   );
   if ((alive.length <= 3 || extinctSpecies >= 0) && factor > 0.3 && rng() < dt * 0.004) {
     const speciesIndex = extinctSpecies >= 0
       ? extinctSpecies
-      : Math.floor(rng() * eco.world.species.length);
-    const species = eco.world.species[speciesIndex];
+      : Math.floor(rng() * eco.species.length);
+    const species = eco.species[speciesIndex];
     const home = species.members[0] || { x: 10, y: 10 };
     for (const sex of ["male", "female"]) {
       const spot = spawnPoint(
