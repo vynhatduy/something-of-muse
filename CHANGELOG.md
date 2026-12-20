@@ -5,6 +5,23 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.18.0] — 2026-12-20
+
+Chủ vườn đề xuất: vào web là focus vào màn hình mô phỏng luôn thay
+vì phải tự bấm toàn màn hình, và gom tất cả nút bấm vào một menu
+ẩn, chỉ bấm menu mới hiện, dùng icon ba gạch.
+
+### Changed
+
+- **Menu ☰**: mọi điều khiển (gieo hạt, zoom, giờ, tốc độ, đồ
+  họa, nhạc, sao chép, tải ảnh, toàn màn hình) gom vào một panel
+  ẩn sau nút ba gạch ở góc trái; bấm mới hiện, Esc đóng. Khung
+  đảo còn lại sạch hoàn toàn.
+- **Vào trang là vào mô phỏng**: khung đảo tự cuộn vào tầm nhìn
+  và nhận focus; lần chạm/bấm/phím đầu tiên tự vào toàn màn hình
+  (trình duyệt bắt buộc có thao tác người dùng mới cho fullscreen,
+  không tự bật ngay khi tải trang được).
+
 ## [0.17.2] — 2026-12-20
 
 Đo dài hạn 8 đảo × 1 năm đảo cho thấy 6 loài chưa cùng tồn tại

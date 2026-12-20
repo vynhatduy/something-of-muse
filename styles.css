@@ -341,3 +341,22 @@ canvas#island:active { cursor: grabbing; }
   position: absolute; top: 0.45rem; right: 0.55rem;
   min-width: 2rem; padding: 0.15rem 0.4rem;
 }
+
+/* Hamburger menu (v0.18.0): every control lives behind ☰. */
+#menu-button {
+  position: absolute; top: 1.1rem; left: 1.1rem; z-index: 6;
+  min-width: 2.8rem; padding: 0.45rem 0.7rem; font-size: 1.25rem;
+  background: rgba(255, 253, 246, 0.55);
+  backdrop-filter: blur(10px) saturate(1.2);
+  opacity: 0.8;
+}
+#menu-button:hover, #menu-button:focus-visible { opacity: 1; }
+#menu-panel {
+  position: absolute; top: 4.4rem; left: 1.1rem; z-index: 5;
+  display: flex; flex-direction: column; gap: 0.6rem;
+  width: min(560px, calc(100% - 2.2rem));
+  max-height: calc(100% - 5.6rem); overflow-y: auto;
+}
+#menu-panel[hidden] { display: none; }
+#menu-panel .hud { position: static; flex-wrap: wrap; }
+#menu-panel #fullscreen-button { position: static; align-self: flex-start; opacity: 1; }

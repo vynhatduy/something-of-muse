@@ -403,25 +403,32 @@ canvas.addEventListener("keydown", (event) => {
   else if (event.key.toLowerCase() === "f") toggleFullscreen();
 });
 
-// HUD bars fade away when idle — always, not only in fullscreen
-// (v0.14.0, garden owner's request) — and return on mouse move,
-// touch, or keyboard focus. The corner fullscreen button stays.
-let hudIdleTimer = null;
-function wakeHud() {
-  stage.classList.remove("hud-idle");
-  clearTimeout(hudIdleTimer);
-  hudIdleTimer = setTimeout(() => {
-    const tag = document.activeElement?.tagName;
-    if (tag !== "INPUT" && tag !== "SELECT" && tag !== "TEXTAREA") {
-      stage.classList.add("hud-idle");
-    }
-  }, 3000);
+// Hamburger menu (v0.18.0, garden owner's request): all controls
+// hide behind the ☰ button; the simulation gets the whole stage.
+// On load the stage scrolls into view and takes focus, and the
+// first tap/click/keypress enters fullscreen (browsers require a
+// user gesture for fullscreen, so it cannot happen on load alone).
+const menuPanel = $("menu-panel");
+const menuButton = $("menu-button");
+function setMenu(open) {
+  menuPanel.hidden = !open;
+  menuButton.setAttribute("aria-expanded", String(open));
+  menuButton.setAttribute("aria-label", open ? "Đóng menu điều khiển" : "Mở menu điều khiển");
 }
-stage.addEventListener("pointermove", wakeHud);
-stage.addEventListener("pointerdown", wakeHud);
-stage.addEventListener("focusin", wakeHud);
-document.addEventListener("fullscreenchange", wakeHud);
-wakeHud();
+menuButton.addEventListener("click", () => setMenu(menuPanel.hidden));
+canvas.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") setMenu(false);
+});
+stage.scrollIntoView({ block: "start" });
+canvas.focus({ preventScroll: true });
+let autoFullscreenDone = false;
+function autoFullscreen() {
+  if (autoFullscreenDone || document.fullscreenElement) return;
+  autoFullscreenDone = true;
+  stage.requestFullscreen?.()?.catch?.(() => {});
+}
+stage.addEventListener("pointerdown", autoFullscreen);
+canvas.addEventListener("keydown", autoFullscreen);
 
 let lastDrawnAt = 0;
 let frameSamples = [];
