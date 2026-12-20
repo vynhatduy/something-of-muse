@@ -309,3 +309,33 @@ test("food: depleted sources wait, then reappear at a random spot", () => {
   assert.ok(biome !== "sea" && biome !== "deep-sea" && biome !== "shallow", "on land");
   assert.ok(food.x !== oldX || food.y !== oldY, "at a new spot");
 });
+
+test("mutations: inheritance, new traits, and gene combinations", async () => {
+  const { inheritGenes, geneEffects, TRAITS } = await import("../src/genetics.js");
+  let s = 42;
+  const rng = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  let inherited = 0, mutated = 0;
+  for (let i = 0; i < 400; i++) {
+    const child = inheritGenes(rng, ["swift"], ["frugal"]);
+    if (child.includes("swift") || child.includes("frugal")) inherited++;
+    if (child.some((g) => g !== "swift" && g !== "frugal")) mutated++;
+    assert.ok(child.length <= 4);
+    for (const g of child) assert.ok(TRAITS[g], `known trait ${g}`);
+  }
+  assert.ok(inherited > 250, `genes pass down (${inherited}/400)`);
+  assert.ok(mutated > 10, `new mutations appear (${mutated}/400)`);
+  // Combination is more than the sum: swift+frugal = endurance.
+  const plain = geneEffects(["swift"]).speed * geneEffects(["frugal"]).speed;
+  const combo = geneEffects(["swift", "frugal"]);
+  assert.ok(combo.speed > plain, "combo amplifies speed");
+  assert.ok(combo.combos.includes("bền bỉ"));
+  // Harmful and beneficial both exist, inside and outside.
+  const kinds = new Set(Object.values(TRAITS).map((t) => `${t.kind}/${t.where}`));
+  assert.ok(kinds.has("beneficial/internal") && kinds.has("harmful/internal"));
+  assert.ok([...kinds].some((k) => k.endsWith("/external")));
+  // Every living animal carries genes + effects.
+  const eco = createEcosystem(generateWorld("duy"));
+  for (const a of [...eco.prey, ...eco.predators]) {
+    assert.ok(Array.isArray(a.genes) && a.geneFx && a.geneFx.speed > 0);
+  }
+});

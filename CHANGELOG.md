@@ -5,6 +5,28 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.15.0] — 2026-12-20
+
+Chủ vườn đề xuất bổ sung đột biến: có lợi và có hại, biểu hiện bên
+trong và bên ngoài, kết hợp với nhau ra hiệu ứng khác.
+
+### Added
+
+- **Di truyền + đột biến** (`src/genetics.js`): con thừa hưởng gene
+  của cha mẹ (mỗi gene 50%), 14% cơ hội đột biến trait mới, 5% mất
+  một gene. Cá thể sáng lập/nhập cư mang gene ngẫu nhiên.
+- **Bên trong**: nhanh nhẹn, tiết kiệm (đói chậm), mắn đẻ, sống
+  lâu — và yếu ớt, háu ăn, chậm chạp, khó sinh. **Bên ngoài**:
+  ngụy trang (đổi màu, khó bị bắt), phát sáng (hào quang vàng, dễ
+  sinh sản nhưng dễ bị săn), khổng lồ/tí hon (kích thước thật trên
+  đảo), sặc sỡ.
+- **Tổ hợp gene** cho hiệu ứng riêng: nhanh+tiết kiệm = bền bỉ,
+  tí hon+nhanh = thoắt ẩn thoắt hiện, phát sáng+ngụy trang = đom
+  đóm ẩn mình, khổng lồ+mắn đẻ, yếu+sống lâu = yếu mà dai, v.v.
+- Chọn lọc tự nhiên tự diễn ra: mô phỏng một năm đảo thấy gene có
+  lợi lan ra (đảo duy: ngụy trang 15, tiết kiệm 13 trong 37 cá
+  thể), gene có hại bị đào thải dần.
+
 ## [0.14.1] — 2026-12-20
 
 Mô phỏng dài hạn (12 đảo × 2 năm đảo, ngày–đêm và mùa quay vòng)

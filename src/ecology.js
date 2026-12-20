@@ -21,6 +21,15 @@ import { BIOMES } from "./world.js";
 import { terrainFactor, slopeFactor, integrateVelocity } from "./physics.js";
 import { createFlora, stepFlora } from "./flora.js";
 import { seasonFactors } from "./seasons.js";
+import { founderGenes, inheritGenes, geneEffects } from "./genetics.js";
+
+// Attach genes + precomputed effects; lifespan scales once at birth.
+function withGenes(animal, genes) {
+  animal.genes = genes;
+  animal.geneFx = geneEffects(genes);
+  animal.lifespan *= animal.geneFx.lifespan;
+  return animal;
+}
 
 const PREDATOR_NAMES = ["Cáo Mù Sương", "Sói Nhỏ", "Mèo Rừng", "Cáo Đỏ", "Linh Miêu Nhỏ"];
 
@@ -89,7 +98,7 @@ export function createEcosystem(world) {
   const prey = [];
   world.species.forEach((species, speciesIndex) => {
     species.members.forEach((member) => {
-      prey.push({
+      prey.push(withGenes({
         speciesIndex,
         aquatic: species.aquatic,
         homeX: member.x + 0.5,
@@ -109,7 +118,7 @@ export function createEcosystem(world) {
         lifespan: range(rng, 800, 1700),
         breedCooldown: range(rng, 0, 60),
         starveIn: 45,
-      });
+      }, founderGenes(rng)));
     });
   });
 
@@ -118,7 +127,7 @@ export function createEcosystem(world) {
   const predators = [];
   for (let i = 0; i < 2 && dens.length > 0; i++) {
     const den = pick(rng, dens);
-    predators.push({
+    predators.push(withGenes({
       name: PREDATOR_NAMES[Math.floor(rng() * PREDATOR_NAMES.length)],
       x: den.x + 0.5,
       y: den.y + 0.5,
@@ -136,7 +145,7 @@ export function createEcosystem(world) {
       lifespan: range(rng, 1300, 2500),
       breedCooldown: range(rng, 0, 30),
       starveIn: 300,
-    });
+    }, founderGenes(rng)));
   }
 
   // Flora draws from its own stream (v0.12.2): tuning trees must not
@@ -161,6 +170,7 @@ function elevationAtCell(world, x, y) {
 }
 
 function steer(agent, tx, ty, speed, dt, world) {
+  speed *= agent.geneFx?.speed ?? 1;
   const dx = tx - agent.x;
   const dy = ty - agent.y;
   const dist = Math.hypot(dx, dy);
@@ -296,7 +306,7 @@ function tryBreedPrey(eco, dt, factor) {
         home.x + 0.5 + (rng() - 0.5), home.y + 0.5 + (rng() - 0.5),
         home.x + 0.5, home.y + 0.5,
       );
-      prey.push({
+      prey.push(withGenes({
         speciesIndex, aquatic: species.aquatic,
         homeX: home.x + 0.5, homeY: home.y + 0.5,
         x: spot.x, y: spot.y,
@@ -305,7 +315,7 @@ function tryBreedPrey(eco, dt, factor) {
         facingRight: true, sex,
         age: range(rng, 120, 300), lifespan: range(rng, 800, 1700),
         breedCooldown: 0, starveIn: 45,
-      });
+      }, founderGenes(rng)));
     }
     eco.immigrations = (eco.immigrations || 0) + 1;
     return;
@@ -320,7 +330,7 @@ function tryBreedPrey(eco, dt, factor) {
     if (!mate) continue;
     // A fed pair in reach may or may not breed; food abundance is
     // the dial. Expected wait at factor 1 is about 50 seconds.
-    if (rng() < dt * 0.05 * factor) {
+    if (rng() < dt * 0.05 * factor * (a.geneFx?.fertility ?? 1)) {
       a.breedCooldown = 90;
       mate.breedCooldown = 90;
       a.hunger = Math.min(1, a.hunger + 0.25);
@@ -330,7 +340,7 @@ function tryBreedPrey(eco, dt, factor) {
           eco.world, a.aquatic,
           a.x + (rng() - 0.5), a.y + (rng() - 0.5), a.x, a.y,
         );
-        prey.push({
+        prey.push(withGenes({
           speciesIndex: a.speciesIndex,
           aquatic: a.aquatic,
           homeX: a.homeX, homeY: a.homeY,
@@ -341,7 +351,7 @@ function tryBreedPrey(eco, dt, factor) {
           sex: rng() < 0.5 ? "male" : "female",
           age: 0, lifespan: range(rng, 800, 1700),
           breedCooldown: 0, starveIn: 45,
-        });
+        }, inheritGenes(rng, a.genes, mate.genes)));
         eco.births++;
       }
       return;
@@ -367,7 +377,7 @@ function tryBreedPredators(eco, dt, factor) {
         den.x + 0.5 + (rng() - 0.5), den.y + 0.5 + (rng() - 0.5),
         den.x + 0.5, den.y + 0.5,
       );
-      predators.push({
+      predators.push(withGenes({
         name: PREDATOR_NAMES[Math.floor(rng() * PREDATOR_NAMES.length)],
         x: spot.x, y: spot.y,
         vx: 0, vy: 0, hunger: 0.4,
@@ -376,7 +386,7 @@ function tryBreedPredators(eco, dt, factor) {
         hue: Math.floor(range(rng, 18, 38)),
         sex, age: 300, lifespan: range(rng, 1300, 2500),
         breedCooldown: 60, starveIn: 300,
-      });
+      }, founderGenes(rng)));
     }
     eco.immigrations = (eco.immigrations || 0) + 1;
     return;
@@ -389,11 +399,11 @@ function tryBreedPredators(eco, dt, factor) {
   );
   if (!female || !male) return;
   if (Math.hypot(male.x - female.x, male.y - female.y) > 4) return;
-  if (rng() < dt * 0.025 * factor) {
+  if (rng() < dt * 0.025 * factor * (female.geneFx?.fertility ?? 1)) {
     female.breedCooldown = 600;
     male.breedCooldown = 600;
     female.hunger = Math.min(1, female.hunger + 0.3);
-    predators.push({
+    predators.push(withGenes({
       name: PREDATOR_NAMES[Math.floor(rng() * PREDATOR_NAMES.length)],
       x: female.x, y: female.y, vx: 0, vy: 0, hunger: 0.35,
       state: "prowl", napIn: 0,
@@ -402,7 +412,7 @@ function tryBreedPredators(eco, dt, factor) {
       sex: rng() < 0.5 ? "male" : "female",
       age: 0, lifespan: range(rng, 1300, 2500),
       breedCooldown: 0, starveIn: 300,
-    });
+    }, inheritGenes(rng, female.genes, male.genes)));
     eco.births++;
   }
 }
@@ -477,7 +487,7 @@ export function stepEcosystem(eco, dt, env = {}) {
     animal.age += dt;
     animal.breedCooldown = Math.max(0, animal.breedCooldown - dt);
     animal.sparkle = Math.max(0, animal.sparkle - dt);
-    animal.hunger = Math.min(1, animal.hunger + dt * 0.004 * (factors.isNight ? 0.45 : factors.isTwilight ? 1.25 : 1));
+    animal.hunger = Math.min(1, animal.hunger + dt * 0.004 * (animal.geneFx?.hunger ?? 1) * (factors.isNight ? 0.45 : factors.isTwilight ? 1.25 : 1));
     if (animal.hunger >= 0.98) {
       animal.starveIn -= dt;
     } else {
@@ -668,7 +678,7 @@ export function stepEcosystem(eco, dt, env = {}) {
       }
       continue;
     }
-    predator.hunger = Math.min(1, predator.hunger + dt * 0.0032 * factors.predatorDrive);
+    predator.hunger = Math.min(1, predator.hunger + dt * 0.0032 * (predator.geneFx?.hunger ?? 1) * factors.predatorDrive);
     // Mate seeking (v0.9.1): a fed adult off cooldown actively looks
     // for its mate, like prey do. Before, this ran for one frame when
     // a nap ended, so pairs almost never met and no cubs were born.
@@ -722,7 +732,7 @@ export function stepEcosystem(eco, dt, env = {}) {
         predator.state = "hunt";
         steer(predator, target.x, target.y, (targetDist < 3 ? 4.1 : 3.7) * (factors.isNight ? 1.08 : factors.raining ? 0.85 : 1), dt, world);
         keepInHabitat(eco, predator, false);
-        if (targetDist < 0.8) {
+        if (targetDist < 0.8 * (target.geneFx?.catch ?? 1)) {
           // Caught prey dies now (v0.9.0); the predator naps fed.
           kill(eco, target);
           predator.hunger = 0.05;

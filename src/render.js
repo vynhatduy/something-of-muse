@@ -621,7 +621,19 @@ export function drawWorld(
         ? Math.abs(Math.sin(seconds * 11 + animal.homeX)) * -cell * 0.16
         : Math.abs(Math.sin(seconds * 3 + animal.homeX)) * -2;
       // Juveniles are visibly smaller; corpses fade out grey.
-      const growth = Math.min(1, 0.45 + (animal.age / 90) * 0.55);
+      const growth = Math.min(1, 0.45 + (animal.age / 90) * 0.55) * (animal.geneFx?.size ?? 1);
+      const shownSpecies = animal.geneFx?.hue
+        ? { ...species, hue: (species.hue + animal.geneFx.hue) % 360 }
+        : species;
+      if (animal.geneFx?.glow && !dead) {
+        const halo = ctx.createRadialGradient(animal.x * cell, mapTop + animal.y * cell, 1, animal.x * cell, mapTop + animal.y * cell, cell * 0.9);
+        halo.addColorStop(0, "rgba(255,240,160,0.55)");
+        halo.addColorStop(1, "rgba(255,240,160,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(animal.x * cell, mapTop + animal.y * cell, cell * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.save();
       if (dead) ctx.globalAlpha = Math.max(0, Math.min(0.55, animal.deadIn / 5));
       if (animal.aquatic && !dead) {
@@ -633,7 +645,7 @@ export function drawWorld(
         ctx.rect(animal.x * cell - cell, cy - cell * 1.4, cell * 2, cell * 1.55);
         ctx.clip();
         drawCreature(
-          ctx, species,
+          ctx, shownSpecies,
           animal.x * cell, cy + cell * 0.18,
           cell * 1.18 * species.size * growth, animal.facingRight,
         );
@@ -648,7 +660,7 @@ export function drawWorld(
         ctx.stroke();
       } else {
         drawCreature(
-          ctx, species,
+          ctx, shownSpecies,
           animal.x * cell, mapTop + animal.y * cell + hop,
           cell * 1.18 * species.size * growth, animal.facingRight,
         );
@@ -672,7 +684,7 @@ export function drawWorld(
       }
     }
     for (const predator of ecosystem.predators) {
-      const growth = Math.min(1, 0.5 + (predator.age / 180) * 0.5);
+      const growth = Math.min(1, 0.5 + (predator.age / 180) * 0.5) * (predator.geneFx?.size ?? 1);
       ctx.save();
       if (predator.state === "dead") ctx.globalAlpha = Math.max(0, Math.min(0.55, predator.deadIn / 5));
       drawPredator(ctx, predator, predator.x * cell, mapTop + predator.y * cell, cell * 1.55 * growth, seconds);
