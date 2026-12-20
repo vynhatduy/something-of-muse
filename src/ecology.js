@@ -57,7 +57,7 @@ export function createEcosystem(world) {
       world.cells[s.y * world.width + s.x] !== "beach",
   );
   const usedSpots = new Set();
-  for (let i = 0; i < Math.min(36, landSpots.length); i++) {
+  for (let i = 0; i < Math.min(44, landSpots.length); i++) {
     let spot = pick(rng, landSpots);
     for (let tries = 0; tries < 8 && usedSpots.has(spot.x + "," + spot.y); tries++) {
       spot = pick(rng, landSpots);
@@ -75,7 +75,7 @@ export function createEcosystem(world) {
   world.cells.forEach((biome, i) => {
     if (biome === "shallow" || biome === "sea") shallow.push(i);
   });
-  for (let i = 0; i < Math.min(14, shallow.length); i++) {
+  for (let i = 0; i < Math.min(16, shallow.length); i++) {
     const cell = pick(rng, shallow);
     foods.push({
       x: (cell % world.width) + 0.5,
@@ -106,7 +106,7 @@ export function createEcosystem(world) {
         facingRight: true,
         sex: rng() < 0.5 ? "male" : "female",
         age: range(rng, 60, 300),
-        lifespan: range(rng, 900, 1400),
+        lifespan: range(rng, 800, 1700),
         breedCooldown: range(rng, 0, 60),
         starveIn: 45,
       });
@@ -133,7 +133,7 @@ export function createEcosystem(world) {
       // The founding pair is one male, one female.
       sex: i === 0 ? "male" : "female",
       age: range(rng, 180, 420),
-      lifespan: range(rng, 1500, 2200),
+      lifespan: range(rng, 1300, 2500),
       breedCooldown: range(rng, 0, 30),
       starveIn: 300,
     });
@@ -250,12 +250,18 @@ export function reproductionFactors(eco) {
   const landPrey = eco.prey.filter((p) => !p.aquatic && p.state !== "dead").length;
   const alivePredators = eco.predators.filter((p) => p.state !== "dead").length;
   const totalFood = eco.foods.reduce((sum, f) => sum + f.amount, 0);
-  const foodPerPrey = totalFood / Math.max(1, eco.prey.filter((p) => p.state !== "dead").length);
+  const alivePrey = eco.prey.filter((p) => p.state !== "dead").length;
+  const foodPerPrey = totalFood / Math.max(1, alivePrey);
+  // Soft carrying capacity (long-run check 2026-12-19): food alone
+  // never throttled breeding — bushes sat ~80% full while the herd
+  // boomed to the hard cap, then crashed to zero as one cohort.
+  // Breeding now eases off as the island fills.
+  const crowding = Math.max(0.08, Math.min(1, 1 - alivePrey / 72));
   return {
-    preyFactor: Math.max(0, Math.min(1.5, foodPerPrey / 1.4)),
+    preyFactor: Math.max(0, Math.min(1.5, foodPerPrey / 1.4)) * crowding,
     predatorFactor:
       Math.max(0, Math.min(1.5, landPrey / Math.max(1, eco.baselinePrey))) *
-      Math.max(0.35, Math.min(1, 2 / Math.max(1, alivePredators))),
+      Math.max(0.15, Math.min(1, 1.5 / Math.max(1, alivePredators))),
     landPrey,
   };
 }
@@ -297,7 +303,7 @@ function tryBreedPrey(eco, dt, factor) {
         vx: 0, vy: 0, hunger: 0.35, state: "wander", target: null,
         wanderAngle: range(rng, 0, Math.PI * 2), sparkle: 1,
         facingRight: true, sex,
-        age: range(rng, 120, 300), lifespan: range(rng, 900, 1400),
+        age: range(rng, 120, 300), lifespan: range(rng, 800, 1700),
         breedCooldown: 0, starveIn: 45,
       });
     }
@@ -333,7 +339,7 @@ function tryBreedPrey(eco, dt, factor) {
           wanderAngle: range(rng, 0, Math.PI * 2), sparkle: 1,
           facingRight: a.facingRight,
           sex: rng() < 0.5 ? "male" : "female",
-          age: 0, lifespan: range(rng, 900, 1400),
+          age: 0, lifespan: range(rng, 800, 1700),
           breedCooldown: 0, starveIn: 45,
         });
         eco.births++;
@@ -346,7 +352,7 @@ function tryBreedPrey(eco, dt, factor) {
 function tryBreedPredators(eco, dt, factor) {
   const { predators, rng } = eco;
   const alive = predators.filter((p) => p.state !== "dead");
-  if (alive.length >= 4 || factor <= 0.05) return;
+  if (alive.length >= 3 || factor <= 0.05) return;
   // Immigration: if predators died out but prey are plentiful, a new
   // predator eventually swims to the island — prey abundance is what
   // draws the next generation of hunters.
@@ -368,7 +374,7 @@ function tryBreedPredators(eco, dt, factor) {
         state: "prowl", napIn: 0,
         wanderAngle: range(rng, 0, Math.PI * 2), facingRight: true,
         hue: Math.floor(range(rng, 18, 38)),
-        sex, age: 300, lifespan: range(rng, 1500, 2200),
+        sex, age: 300, lifespan: range(rng, 1300, 2500),
         breedCooldown: 60, starveIn: 300,
       });
     }
@@ -384,8 +390,8 @@ function tryBreedPredators(eco, dt, factor) {
   if (!female || !male) return;
   if (Math.hypot(male.x - female.x, male.y - female.y) > 4) return;
   if (rng() < dt * 0.025 * factor) {
-    female.breedCooldown = 300;
-    male.breedCooldown = 300;
+    female.breedCooldown = 600;
+    male.breedCooldown = 600;
     female.hunger = Math.min(1, female.hunger + 0.3);
     predators.push({
       name: PREDATOR_NAMES[Math.floor(rng() * PREDATOR_NAMES.length)],
@@ -394,7 +400,7 @@ function tryBreedPredators(eco, dt, factor) {
       wanderAngle: range(rng, 0, Math.PI * 2), facingRight: female.facingRight,
       hue: Math.floor(range(rng, 18, 38)),
       sex: rng() < 0.5 ? "male" : "female",
-      age: 0, lifespan: range(rng, 1500, 2200),
+      age: 0, lifespan: range(rng, 1300, 2500),
       breedCooldown: 0, starveIn: 300,
     });
     eco.births++;
@@ -441,13 +447,13 @@ export function stepEcosystem(eco, dt, env = {}) {
       }
       continue;
     }
-    if (food.amount <= 0.05) {
+    if (food.amount <= 0.15) {
       food.amount = 0;
-      food.respawnIn = range(rng, 600, 1200) / Math.max(0.35, factors.regrowFactor);
+      food.respawnIn = range(rng, 500, 1000) / Math.max(0.7, factors.regrowFactor);
       continue;
     }
     if (food.amount < factors.foodCap) {
-      food.amount = Math.min(factors.foodCap, food.amount + dt * 0.0015 * factors.regrowFactor);
+      food.amount = Math.min(factors.foodCap, food.amount + dt * 0.0012 * factors.regrowFactor);
     }
     if (food.aquatic) {
       // Plankton drifts on a slow current and stays in the water.
@@ -557,7 +563,7 @@ export function stepEcosystem(eco, dt, env = {}) {
         for (const other of prey) {
           if (other !== animal && other.state !== "dead" && other.target === food) crowd++;
         }
-        const score = d + crowd * 6 - food.amount * 2;
+        const score = d + crowd * 12 - food.amount * 2;
         if (score < bestScore) {
           best = food;
           bestDist = d;
@@ -677,7 +683,7 @@ export function stepEcosystem(eco, dt, env = {}) {
         continue;
       }
     }
-    if (predator.hunger > 0.62) {
+    if (predator.hunger > 0.74) {
       let target = null;
       let targetDist = Infinity;
       for (const animal of prey) {
@@ -721,7 +727,7 @@ export function stepEcosystem(eco, dt, env = {}) {
           kill(eco, target);
           predator.hunger = 0.05;
           predator.state = "nap";
-          predator.napIn = 70;
+          predator.napIn = 150;
           predator.lockedTarget = null;
           eco.catches++;
         }

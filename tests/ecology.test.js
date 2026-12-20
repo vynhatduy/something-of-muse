@@ -25,9 +25,9 @@ test("food exists, gets eaten, and regrows", () => {
   assert.ok(eco.foods.length >= 8, "the island has a pantry");
   assert.ok(eco.meals > 0, "someone finished a meal");
   const before = eco.foods[0].amount;
-  eco.foods[0].amount = 0.1;
+  eco.foods[0].amount = 0.2;
   for (let i = 0; i < 200; i++) stepEcosystem(eco, 0.05);
-  assert.ok(eco.foods[0].amount > 0.1, "bushes regrow");
+  assert.ok(eco.foods[0].amount > 0.2, "bushes regrow");
   void before;
 });
 
@@ -297,9 +297,9 @@ test("food: depleted sources wait, then reappear at a random spot", () => {
   const eco = createEcosystem(generateWorld("duy"));
   const food = eco.foods.find((f) => !f.aquatic);
   const oldX = food.x, oldY = food.y;
-  food.amount = 0.01;
+  food.amount = 0.14;
   stepEcosystem(eco, 0.05, { hour: 12 });
-  assert.equal(food.amount, 0, "depleted source is empty");
+  assert.equal(food.amount, 0, "source eaten to the inedible remainder is depleted");
   assert.ok(food.respawnIn > 20, "and stays empty for a while");
   food.respawnIn = 0.01;
   stepEcosystem(eco, 0.05, { hour: 12 });

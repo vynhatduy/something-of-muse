@@ -5,6 +5,28 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.14.1] — 2026-12-20
+
+Mô phỏng dài hạn (12 đảo × 2 năm đảo, ngày–đêm và mùa quay vòng)
+phát hiện thức ăn ở v0.13 gần như **không bao giờ dời chỗ**: vật
+ngừng nhắm nguồn khi còn dưới 0,15 nhưng ngưỡng cạn đặt ở 0,05, quả
+mọc lại tại chỗ trước khi chạm ngưỡng; nguồn trống chiếm ~0% mẫu,
+đảo duy có lúc 10 con cùng nhắm một nguồn. Dân số cũng bùng nổ–sụp
+đổ: 9/12 đảo có lúc hết sạch con mồi.
+
+### Fixed
+
+- Ngưỡng cạn nâng lên 0,15 — phần còn lại không ăn được nữa thì
+  nguồn trống chờ rồi mọc lại ở vị trí ngẫu nhiên thật sự; đo lại
+  nguồn trống chờ mọc lại 0% → ~11% mẫu.
+- Tránh đông mạnh hơn, nhiều nguồn hơn (44 bụi + 16 phù du), chờ
+  mọc lại 500–1000 giây mô phỏng; sinh sản con mồi có sức chứa
+  mềm; thú săn hiền hơn (tối đa 3, ngủ lâu hơn sau khi bắt, chỉ
+  săn khi đói hơn); tuổi thọ trải rộng để không chết đồng loạt.
+- Đo lại cùng 12 đảo: đông quanh một nguồn giảm, săn bắt 235 →
+  133, đảo chạm 0 con mồi 9/12 → 7/12. Sụp đổ theo mùa giảm chứ
+  chưa hết hẳn.
+
 ## [0.14.0] — 2026-12-19
 
 Chủ vườn gửi ảnh: hai thanh trắng trên/dưới che đảo, nhìn khó chịu;
