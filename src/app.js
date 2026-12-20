@@ -268,7 +268,7 @@ function updateAnimalPanel(tick = 0) {
     + (a.geneFx?.combos ?? []).map((name) => `<span class="gene-chip combo">✦ ${name}</span>`).join("");
   $("animal-panel-title").textContent = `${name} ${a.sex === "male" ? "♂" : "♀"}`;
   $("animal-panel-body").innerHTML =
-    `<p>${isPredator ? "Thú săn mồi" : `Loài ${species.name} · ${species.habitat}`} · ${STATE_LABELS[a.state] ?? a.state}</p>` +
+    `<p>${isPredator ? "Thú săn mồi" : `Loài ${species.name} · ${species.habitatLabel}`} · ${STATE_LABELS[a.state] ?? a.state}</p>` +
     `<p>Máu / sức khỏe: <strong>${hp}/100</strong></p>` +
     `<div class="hp-bar"><div class="hp-fill" style="width:${hp}%"></div></div>` +
     `<p>Độ đói: ${Math.round(a.hunger * 100)}% · Tuổi: ${Math.round(a.age)} / ${Math.round(a.lifespan)} giây đảo</p>` +

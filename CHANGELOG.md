@@ -5,6 +5,10 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.16.1] — 2026-12-20
+
+Thẻ thông tin hiện tên môi trường sống tiếng Việt thay vì mã nội bộ.
+
 ## [0.16.0] — 2026-12-20
 
 Chủ vườn đề xuất: chọn vào một con vật thì hiển thị thông tin loài,
