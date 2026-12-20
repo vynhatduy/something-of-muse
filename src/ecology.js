@@ -291,14 +291,21 @@ function kill(eco, agent) {
 function tryBreedPrey(eco, dt, factor) {
   const { prey, rng } = eco;
   const alive = prey.filter((p) => p.state !== "dead");
-  if (alive.length >= 42 || factor <= 0.05) return;
+  if (factor <= 0.05) return;
+  // Per-species counts (long-run check 2026-12-20): with six species
+  // sharing one island-wide cap, one lucky species boomed to 30+
+  // while others sat extinct — and at the 42 cap the extinct ones
+  // could not even recolonise. Breeding now eases off per species
+  // past ~7 and rare species get a small boost, so all six stay
+  // visible; recolonisation is allowed slightly past the cap.
+  const counts = eco.species.map((_, i) => alive.filter((a) => a.speciesIndex === i).length);
   // Colonisation: a near-empty island whose bushes are full draws a
   // new pair across the water (v0.9.1). Without it, one bad night
   // left the diorama empty forever.
   const extinctSpecies = eco.species.findIndex(
     (_, i) => !alive.some((a) => a.speciesIndex === i),
   );
-  if ((alive.length <= 3 || extinctSpecies >= 0) && factor > 0.3 && rng() < dt * 0.004) {
+  if ((alive.length <= 3 || extinctSpecies >= 0) && alive.length < 48 && factor > 0.3 && rng() < dt * 0.004) {
     const speciesIndex = extinctSpecies >= 0
       ? extinctSpecies
       : Math.floor(rng() * eco.species.length);
@@ -324,6 +331,7 @@ function tryBreedPrey(eco, dt, factor) {
     eco.immigrations = (eco.immigrations || 0) + 1;
     return;
   }
+  if (alive.length >= 42) return;
   for (const a of alive) {
     if (a.sex !== "female" || a.age < 90 || a.breedCooldown > 0 || a.hunger > 0.4) continue;
     const mate = alive.find(
@@ -334,11 +342,12 @@ function tryBreedPrey(eco, dt, factor) {
     if (!mate) continue;
     // A fed pair in reach may or may not breed; food abundance is
     // the dial. Expected wait at factor 1 is about 50 seconds.
-    if (rng() < dt * 0.05 * factor * (a.geneFx?.fertility ?? 1)) {
+    const speciesFactor = Math.max(0.04, Math.min(1.5, (10 - counts[a.speciesIndex]) / 6));
+    if (rng() < dt * 0.05 * factor * speciesFactor * (a.geneFx?.fertility ?? 1)) {
       a.breedCooldown = 90;
       mate.breedCooldown = 90;
       a.hunger = Math.min(1, a.hunger + 0.25);
-      const litter = rng() < 0.45 * factor ? 2 : 1;
+      const litter = rng() < 0.45 * factor * Math.min(1, speciesFactor) ? 2 : 1;
       for (let i = 0; i < litter; i++) {
         const spot = spawnPoint(
           eco.world, a.aquatic,

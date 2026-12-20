@@ -5,6 +5,23 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.17.2] — 2026-12-20
+
+Đo dài hạn 8 đảo × 1 năm đảo cho thấy 6 loài chưa cùng tồn tại
+cân bằng: một loài chiếm trên 60% tổng số con mồi trong 36,7%
+thời gian, loài đông nhất tới 39 con, loài đã tuyệt chủng không
+tái định cư được khi đảo chạm trần.
+
+### Fixed
+
+- **Sinh sản riêng theo loài**: loài hiếm được cộng tới 1,5×,
+  loài đông quá ~7 con thì sinh sản chậm dần; tái định cư được
+  phép vượt trần một chút. Đo lại cùng 8 đảo: thời gian một loài
+  chiếm trên 60% còn 3,9%, loài đông nhất tối đa 12 con, mỗi loài
+  trung bình 3,3–5,8 con trên đảo duy. Đánh đổi: tổng con mồi
+  trung bình 28,7 → 22,8 và thú săn vắng mặt ~9,4% thời gian
+  (vẫn bơi tới lại được).
+
 ## [0.17.1] — 2026-12-20
 
 Sửa test sinh sản cho khớp số nguồn thức ăn mới; 42/42 test xanh.
