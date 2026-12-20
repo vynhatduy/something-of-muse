@@ -108,7 +108,7 @@ test("life cycle: births, deaths, bounded population", async () => {
   assert.deepEqual(eco.predators.map((p) => p.sex).sort(), ["female", "male"]);
   assert.ok(new Set(eco.prey.map((p) => p.sex)).size === 2);
   // Reproduction pressure responds to abundance.
-  const scarce = reproductionFactors({ ...eco, prey: eco.prey.slice(0, 2), foods: eco.foods.map((f) => ({ ...f, amount: 0.05 })) });
+  const scarce = reproductionFactors({ ...eco, prey: eco.prey.slice(0, 10), foods: eco.foods.map((f) => ({ ...f, amount: 0.01 })) });
   const plenty = reproductionFactors(eco);
   assert.ok(plenty.preyFactor > scarce.preyFactor, "more food per mouth, more breeding");
   assert.ok(scarce.predatorFactor < plenty.predatorFactor, "fewer prey, fewer predator young");

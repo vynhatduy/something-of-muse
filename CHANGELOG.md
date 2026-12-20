@@ -5,6 +5,10 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.17.1] — 2026-12-20
+
+Sửa test sinh sản cho khớp số nguồn thức ăn mới; 42/42 test xanh.
+
 ## [0.17.0] — 2026-12-20
 
 Chủ vườn đề xuất thêm nhiều loài vật hơn cho sinh động, cả cây cối
