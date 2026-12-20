@@ -5,6 +5,21 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.16.0] — 2026-12-20
+
+Chủ vườn đề xuất: chọn vào một con vật thì hiển thị thông tin loài,
+máu, các gene, …
+
+### Added
+
+- **Bấm/chạm vào con vật** (kéo vẫn là di chuyển camera) mở thẻ
+  thông tin kính mờ: loài và môi trường sống, giới tính, trạng
+  thái hiện tại, **máu/sức khỏe** kèm thanh máu, độ đói, tuổi so
+  với tuổi thọ, và **các gene** dạng chip — gene có hại màu đỏ,
+  tổ hợp gene màu vàng có dấu ✦. Thẻ cập nhật trực tiếp khi con
+  vật sống tiếp; con đang chọn có vòng vàng đứt nét quay quanh.
+  Bấm chỗ trống hoặc nút ✕ để đóng.
+
 ## [0.15.0] — 2026-12-20
 
 Chủ vườn đề xuất bổ sung đột biến: có lợi và có hại, biểu hiện bên

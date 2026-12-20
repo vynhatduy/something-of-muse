@@ -355,7 +355,7 @@ function paintBiomeTexture(ctx, world, cell, quality) {
 export function drawWorld(
   ctx,
   world,
-  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 }, ecosystem = null, season = "" } = {},
+  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 }, ecosystem = null, season = "", selected = null } = {},
 ) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
@@ -682,6 +682,17 @@ export function drawWorld(
         ctx.font = `bold ${Math.round(cell * 0.6)}px serif`;
         ctx.fillText("!", animal.x * cell + cell * 0.32, mapTop + animal.y * cell - cell * 0.75);
       }
+    }
+    if (selected && selected.state !== "dead") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255, 210, 80, 0.95)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = -seconds * 14;
+      ctx.beginPath();
+      ctx.arc(selected.x * cell, mapTop + selected.y * cell, cell * 0.85, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
     }
     for (const predator of ecosystem.predators) {
       const growth = Math.min(1, 0.5 + (predator.age / 180) * 0.5) * (predator.geneFx?.size ?? 1);

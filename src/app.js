@@ -13,6 +13,7 @@ import { identityView, zoomAt, panBy } from "./view.js";
 import { createEcosystem, stepEcosystem } from "./ecology.js";
 import { advanceHour, CLOCK_SPEEDS, ecologySubsteps } from "./clock.js";
 import { climateZone, seasonAt } from "./seasons.js";
+import { TRAITS } from "./genetics.js";
 import {
   QUALITY_LEVELS,
   isQualitySetting,
@@ -33,6 +34,7 @@ const RANDOM_WORDS = [
 
 let world = null;
 let ecosystem = null;
+let selectedAnimal = null;
 let islandDays = 0;
 let currentSeason = "";
 let lastEcoTick = 0;
@@ -227,12 +229,74 @@ function draw(tick) {
     }
   }
   lastEcoTick = tick;
-  drawWorld(ctx, world, { hour, tick, quality, view, ecosystem, season: currentSeason || world.season });
+  drawWorld(ctx, world, { hour, tick, quality, view, ecosystem, season: currentSeason || world.season, selected: selectedAnimal });
+  updateAnimalPanel(tick);
 }
 
 function setView(next) {
   view = next;
   if (reducedMotion) draw(0);
+}
+
+// --- animal inspector (v0.16.0, garden owner's request) -----------------
+// Click a creature: species, health ("máu"), hunger, age, state and
+// its genes. Health is derived from hunger, age and starvation.
+const STATE_LABELS = {
+  wander: "lang thang", seek: "đi kiếm ăn", eat: "đang ăn", flee: "đang chạy trốn",
+  sleep: "đang ngủ", shelter: "trú trong hang", prowl: "rình mồi",
+  hunt: "đang săn", nap: "ngủ gật sau bữa", dead: "đã chết",
+};
+function animalHealth(a) {
+  const ageFactor = Math.max(0, 1 - Math.max(0, a.age / a.lifespan - 0.75) * 2);
+  const starveFactor = a.hunger >= 0.98 ? Math.max(0, a.starveIn / 45) : 1;
+  return Math.round(100 * (1 - a.hunger * 0.55) * (0.55 + 0.45 * ageFactor) * starveFactor);
+}
+let panelUpdatedAt = 0;
+function updateAnimalPanel(tick = 0) {
+  const panel = $("animal-panel");
+  if (!selectedAnimal || !ecosystem) { panel.hidden = true; return; }
+  if (tick && tick - panelUpdatedAt < 250) return;
+  panelUpdatedAt = tick;
+  const a = selectedAnimal;
+  const isPredator = ecosystem.predators.includes(a);
+  const species = isPredator ? null : world.species[a.speciesIndex];
+  const name = isPredator ? a.name : species.name;
+  const hp = a.state === "dead" ? 0 : animalHealth(a);
+  const genes = (a.genes ?? []).filter((g) => TRAITS[g]);
+  const chips = genes.map((g) =>
+    `<span class="gene-chip${TRAITS[g].kind === "harmful" ? " harmful" : ""}">${TRAITS[g].name}</span>`).join("")
+    + (a.geneFx?.combos ?? []).map((name) => `<span class="gene-chip combo">✦ ${name}</span>`).join("");
+  $("animal-panel-title").textContent = `${name} ${a.sex === "male" ? "♂" : "♀"}`;
+  $("animal-panel-body").innerHTML =
+    `<p>${isPredator ? "Thú săn mồi" : `Loài ${species.name} · ${species.habitat}`} · ${STATE_LABELS[a.state] ?? a.state}</p>` +
+    `<p>Máu / sức khỏe: <strong>${hp}/100</strong></p>` +
+    `<div class="hp-bar"><div class="hp-fill" style="width:${hp}%"></div></div>` +
+    `<p>Độ đói: ${Math.round(a.hunger * 100)}% · Tuổi: ${Math.round(a.age)} / ${Math.round(a.lifespan)} giây đảo</p>` +
+    `<p>Gene: ${chips || "không có đột biến"}</p>` +
+    (species ? `<p><em>${species.trait}</em></p>` : "");
+  panel.hidden = false;
+}
+$("animal-panel-close").addEventListener("click", () => {
+  selectedAnimal = null;
+  updateAnimalPanel();
+});
+function pickAnimal(point) {
+  if (!ecosystem || !world) return null;
+  // Screen -> world cells, undoing the camera transform.
+  const wx = (point.x - view.x) / view.scale;
+  const wy = (point.y - view.y) / view.scale;
+  const cell = canvas.width / world.width;
+  const mapTop = canvas.height - world.height * cell;
+  const cx = wx / cell;
+  const cy = (wy - mapTop) / cell;
+  let best = null;
+  let bestDist = 1.6;
+  for (const a of [...ecosystem.prey, ...ecosystem.predators]) {
+    if (a.state === "dead") continue;
+    const d = Math.hypot(a.x - cx, a.y - cy);
+    if (d < bestDist) { best = a; bestDist = d; }
+  }
+  return best;
 }
 
 // --- zoom, pan, fullscreen (v0.5.0) -------------------------------------
@@ -258,7 +322,9 @@ canvas.addEventListener("wheel", (event) => {
 
 const pointers = new Map();
 let pinchDistance = 0;
+let downPoint = null;
 canvas.addEventListener("pointerdown", (event) => {
+  downPoint = canvasPoint(event);
   canvas.setPointerCapture(event.pointerId);
   pointers.set(event.pointerId, canvasPoint(event));
   if (pointers.size === 2) {
@@ -282,7 +348,21 @@ canvas.addEventListener("pointermove", (event) => {
     pinchDistance = distance;
   }
 });
-const endPointer = (event) => pointers.delete(event.pointerId);
+const endPointer = (event) => {
+  pointers.delete(event.pointerId);
+  // A tap/click that barely moved selects the animal under it;
+  // a drag pans instead (v0.16.0).
+  if (event.type === "pointerup" && downPoint) {
+    const point = canvasPoint(event);
+    if (Math.hypot(point.x - downPoint.x, point.y - downPoint.y) < 6) {
+      selectedAnimal = pickAnimal(point);
+      panelUpdatedAt = 0;
+      updateAnimalPanel();
+      if (reducedMotion) draw(0);
+    }
+  }
+  downPoint = null;
+};
 canvas.addEventListener("pointerup", endPointer);
 canvas.addEventListener("pointercancel", endPointer);
 
@@ -400,6 +480,7 @@ function startLoop() {
 function plant(seed, { updateUrl = true } = {}) {
   world = generateWorld(seed);
   ecosystem = createEcosystem(world);
+  selectedAnimal = null;
   islandDays = 0;
   currentSeason = "";
   draw.shownSeason = "";

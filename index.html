@@ -6,11 +6,11 @@
   <title>The Muse Seed — gieo một từ, mọc một thế giới</title>
   <meta name="description" content="Mỗi từ là một hạt giống. Gieo một từ, một hòn đảo có tên, có loài vật, có nhạc và có truyện riêng sẽ mọc lên — cùng một từ luôn mọc cùng một thế giới." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='62' r='30' fill='%23386641'/%3E%3Cpath d='M50 62 C50 40 38 30 22 28 C24 46 36 56 50 62 C50 40 62 30 78 28 C76 46 64 56 50 62Z' fill='%237fb069'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="styles.css?v=0.15.0" />
+  <link rel="stylesheet" href="styles.css?v=0.16.0" />
 </head>
 <body>
   <header class="hero">
-    <p class="eyebrow">something of muse · v0.15.0</p>
+    <p class="eyebrow">something of muse · v0.16.0</p>
     <h1>The Muse Seed</h1>
     <p class="tagline">Mỗi từ là một hạt giống. Gieo một từ xuống biển,
       một hòn đảo sẽ mọc lên — có tên, có loài vật, có nhạc, có truyện riêng.
@@ -57,6 +57,11 @@
         <button type="button" id="png-button">Tải ảnh PNG</button>
         <button type="button" id="svg-button">Tải poster SVG</button>
       </div>
+      <aside id="animal-panel" class="animal-panel" hidden aria-live="polite">
+        <button type="button" id="animal-panel-close" aria-label="Đóng thông tin">✕</button>
+        <h3 id="animal-panel-title"></h3>
+        <div id="animal-panel-body"></div>
+      </aside>
       <button type="button" id="fullscreen-button" aria-label="Toàn màn hình">⛶</button>
       <p class="hint hud-hint" id="copy-hint" role="status"></p>
     </section>
@@ -97,23 +102,23 @@
   <script type="importmap">
 {
   "imports": {
-    "./src/app.js": "./src/app.js?v=0.15.0",
-    "./src/audio.js": "./src/audio.js?v=0.15.0",
-    "./src/clock.js": "./src/clock.js?v=0.15.0",
-    "./src/physics.js": "./src/physics.js?v=0.15.0",
-    "./src/flora.js": "./src/flora.js?v=0.15.0",
-    "./src/seasons.js": "./src/seasons.js?v=0.15.0",
-        "./src/genetics.js": "./src/genetics.js?v=0.15.0",
-    "./src/ecology.js": "./src/ecology.js?v=0.15.0",
-    "./src/prng.js": "./src/prng.js?v=0.15.0",
-    "./src/quality.js": "./src/quality.js?v=0.15.0",
-    "./src/render.js": "./src/render.js?v=0.15.0",
-    "./src/svg.js": "./src/svg.js?v=0.15.0",
-    "./src/view.js": "./src/view.js?v=0.15.0",
-    "./src/world.js": "./src/world.js?v=0.15.0"
+    "./src/app.js": "./src/app.js?v=0.16.0",
+    "./src/audio.js": "./src/audio.js?v=0.16.0",
+    "./src/clock.js": "./src/clock.js?v=0.16.0",
+    "./src/physics.js": "./src/physics.js?v=0.16.0",
+    "./src/flora.js": "./src/flora.js?v=0.16.0",
+    "./src/seasons.js": "./src/seasons.js?v=0.16.0",
+        "./src/genetics.js": "./src/genetics.js?v=0.16.0",
+    "./src/ecology.js": "./src/ecology.js?v=0.16.0",
+    "./src/prng.js": "./src/prng.js?v=0.16.0",
+    "./src/quality.js": "./src/quality.js?v=0.16.0",
+    "./src/render.js": "./src/render.js?v=0.16.0",
+    "./src/svg.js": "./src/svg.js?v=0.16.0",
+    "./src/view.js": "./src/view.js?v=0.16.0",
+    "./src/world.js": "./src/world.js?v=0.16.0"
   }
 }
   </script>
-  <script type="module" src="src/app.js?v=0.15.0"></script>
+  <script type="module" src="src/app.js?v=0.16.0"></script>
 </body>
 </html>

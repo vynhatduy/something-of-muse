@@ -309,3 +309,35 @@ canvas#island:active { cursor: grabbing; }
   margin: 0 auto;
   width: 100%;
 }
+
+/* Animal inspector (v0.16.0): click a creature, see its card. */
+.animal-panel {
+  position: absolute;
+  top: 5.2rem;
+  right: 1.1rem;
+  z-index: 4;
+  width: min(280px, 78vw);
+  padding: 0.8rem 1rem;
+  border-radius: 16px;
+  background: rgba(255, 253, 246, 0.72);
+  backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 8px 24px rgba(35, 60, 55, 0.22);
+  font-size: 0.92rem;
+}
+.animal-panel h3 { margin: 0 1.6rem 0.4rem 0; font-size: 1.15rem; }
+.animal-panel p { margin: 0.25rem 0; }
+.animal-panel .hp-bar {
+  height: 0.55rem; border-radius: 999px; overflow: hidden;
+  background: rgba(60, 80, 70, 0.18);
+}
+.animal-panel .hp-fill { height: 100%; background: linear-gradient(90deg, #e4572e, #f2a03d, #57a773); }
+.animal-panel .gene-chip {
+  display: inline-block; margin: 0.12rem 0.15rem 0 0; padding: 0.08rem 0.5rem;
+  border-radius: 999px; background: rgba(87, 167, 115, 0.18);
+}
+.animal-panel .gene-chip.harmful { background: rgba(228, 87, 46, 0.16); }
+.animal-panel .gene-chip.combo { background: rgba(242, 160, 61, 0.25); }
+#animal-panel-close {
+  position: absolute; top: 0.45rem; right: 0.55rem;
+  min-width: 2rem; padding: 0.15rem 0.4rem;
+}
