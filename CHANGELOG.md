@@ -5,6 +5,10 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.18.1] — 2026-12-20
+
+Cuộn tới khung đảo sau khi trang dựng xong để focus đúng chỗ.
+
 ## [0.18.0] — 2026-12-20
 
 Chủ vườn đề xuất: vào web là focus vào màn hình mô phỏng luôn thay

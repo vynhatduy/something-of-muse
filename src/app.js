@@ -419,8 +419,10 @@ menuButton.addEventListener("click", () => setMenu(menuPanel.hidden));
 canvas.addEventListener("keydown", (event) => {
   if (event.key === "Escape") setMenu(false);
 });
-stage.scrollIntoView({ block: "start" });
-canvas.focus({ preventScroll: true });
+requestAnimationFrame(() => {
+  stage.scrollIntoView({ block: "start" });
+  canvas.focus({ preventScroll: true });
+});
 let autoFullscreenDone = false;
 function autoFullscreen() {
   if (autoFullscreenDone || document.fullscreenElement) return;
