@@ -105,3 +105,78 @@ export class AmbientPlayer {
     }
   }
 }
+
+// Original English songs for the island radio (v0.20.0, garden
+// owner's request). Lyrics written for this island; sung by the
+// browser's speech voice over the generative backing, line by line.
+export const RADIO_SONGS = [
+  {
+    title: "Salt on the Wind",
+    tempo: 76, rootShift: 0, pitch: 1.05, rate: 0.92,
+    lines: [
+      "Salt on the wind, and the morning is gold",
+      "We planted a word and the island grew bold",
+      "Little feet running where the berry trees bend",
+      "Every small season is a letter to send",
+      "Sing, little island, sing soft and slow",
+      "The tide keeps the rhythm wherever we go",
+    ],
+  },
+  {
+    title: "Little Island Radio",
+    tempo: 96, rootShift: 5, pitch: 1.15, rate: 1.0,
+    lines: [
+      "Turn the dial, hear the fireflies hum",
+      "A tiny radio where the river songs run",
+      "Foxes are dancing in the market square light",
+      "And every new baby makes the chorus bright",
+      "Play it again when the moon climbs high",
+      "Little island radio, singing to the sky",
+    ],
+  },
+  {
+    title: "Morning Market",
+    tempo: 112, rootShift: 7, pitch: 0.95, rate: 1.05,
+    lines: [
+      "Morning market, baskets of sun",
+      "Berries and blossoms for everyone",
+      "Trade me a story, I'll trade you a tune",
+      "We will be dancing by the light of the moon",
+      "Hey little island, the day has begun",
+      "Morning market, baskets of sun",
+    ],
+  },
+];
+
+export class SongPlayer extends AmbientPlayer {
+  startSong(music, song) {
+    this.start({ ...music, tempo: song.tempo, rootMidi: music.rootMidi + song.rootShift, gain: 0.09 });
+    this.song = song;
+    this.line = 0;
+    this.singLine();
+  }
+
+  singLine() {
+    if (!this.context || !window.speechSynthesis) return;
+    const text = this.song.lines[this.line % this.song.lines.length];
+    this.line++;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "en-US";
+    utterance.pitch = this.song.pitch;
+    utterance.rate = this.song.rate;
+    const voice = window.speechSynthesis.getVoices()
+      .find((v) => v.lang?.startsWith("en"));
+    if (voice) utterance.voice = voice;
+    utterance.onend = () => {
+      this.lyricTimer = setTimeout(() => this.singLine(), 60000 / this.song.tempo);
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  stop() {
+    if (this.lyricTimer) clearTimeout(this.lyricTimer);
+    this.lyricTimer = null;
+    window.speechSynthesis?.cancel();
+    super.stop();
+  }
+}

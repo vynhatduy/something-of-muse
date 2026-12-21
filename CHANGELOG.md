@@ -5,6 +5,19 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.20.0] — 2026-12-21
+
+Chủ vườn đề xuất dựng thêm vài bài nhạc có lời tiếng Anh và gán
+vào radio.
+
+### Added
+
+- **Ba bài hát tiếng Anh gốc** trên radio đảo: *Salt on the
+  Wind*, *Little Island Radio*, *Morning Market* — lời viết riêng
+  cho đảo, hát bằng giọng tổng hợp của trình duyệt trên nền nhạc
+  sinh của đảo, từng câu theo nhịp. Đổi kênh/tắt nhạc dừng cả
+  lời hát. Radio giờ có 8 kênh.
+
 ## [0.19.0] — 2026-12-21
 
 Chủ vườn đề xuất bổ sung vài bài nhạc nghe trong trình mô phỏng,

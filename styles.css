@@ -313,6 +313,7 @@ canvas#island:active { cursor: grabbing; }
 /* Animal inspector (v0.16.0): click a creature, see its card. */
 .animal-panel {
   position: absolute;
+  z-index: 7;
   top: 5.2rem;
   right: 1.1rem;
   z-index: 4;

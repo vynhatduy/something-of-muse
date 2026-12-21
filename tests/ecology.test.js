@@ -352,3 +352,12 @@ test("more species and tree types, founding island unchanged", () => {
   const types = new Set(eco.flora.trees.map((t) => t.type));
   assert.ok(types.size >= 3, `varied trees: ${[...types].join(",")}`);
 });
+
+test("radio songs: original English lyrics", async () => {
+  const { RADIO_SONGS } = await import("../src/audio.js");
+  assert.equal(RADIO_SONGS.length, 3);
+  for (const song of RADIO_SONGS) {
+    assert.ok(song.title && song.lines.length >= 6);
+    assert.ok(song.lines.every((line) => /[A-Za-z]/.test(line)));
+  }
+});

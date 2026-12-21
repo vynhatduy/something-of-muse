@@ -8,7 +8,7 @@ import { generateWorld, BIOMES } from "./world.js";
 import { normalizeSeed } from "./prng.js";
 import { drawWorld } from "./render.js";
 import { worldToSvg } from "./svg.js";
-import { AmbientPlayer } from "./audio.js";
+import { SongPlayer, RADIO_SONGS } from "./audio.js";
 import { identityView, zoomAt, panBy } from "./view.js";
 import { createEcosystem, stepEcosystem } from "./ecology.js";
 import { advanceHour, CLOCK_SPEEDS, ecologySubsteps } from "./clock.js";
@@ -40,7 +40,7 @@ let currentSeason = "";
 let lastEcoTick = 0;
 let hour = new Date().getHours() + new Date().getMinutes() / 60;
 let animationFrame = null;
-const player = new AmbientPlayer();
+const player = new SongPlayer();
 
 // --- graphics quality ------------------------------------------------------
 // Setting priority: ?gfx= in the URL, then the visitor's saved choice,
@@ -568,6 +568,7 @@ const RADIO_STATIONS = [
   { name: "Rừng mưa", make: (m) => ({ ...m, tempo: Math.round(m.tempo * 0.65), rootMidi: m.rootMidi - 5, motif: [...m.motif].reverse() }) },
   { name: "Chợ phiên", make: (m) => ({ ...m, tempo: Math.round(m.tempo * 1.35), rootMidi: m.rootMidi + 7, wave: "square", gain: 0.07 }) },
   { name: "Đêm đom đóm", make: (m) => ({ ...m, tempo: Math.round(m.tempo * 0.55), rootMidi: m.rootMidi - 12, wave: "sine", motif: m.motif.map((d, i) => (i % 2 ? null : d)) }) },
+  ...RADIO_SONGS.map((song) => ({ name: `🎤 ${song.title}`, song })),
 ];
 let radioStation = 0;
 function renderRadio() {
@@ -578,7 +579,9 @@ function renderRadio() {
   button.setAttribute("aria-pressed", String(player.playing));
 }
 function playRadio() {
-  player.start(RADIO_STATIONS[radioStation].make(world.music));
+  const station = RADIO_STATIONS[radioStation];
+  if (station.song) player.startSong(world.music, station.song);
+  else player.start(station.make(world.music));
   renderRadio();
 }
 $("radio-toggle").addEventListener("click", () => {
