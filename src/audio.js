@@ -60,12 +60,12 @@ export class AmbientPlayer {
     if (degree === null) return;
 
     const osc = ctx.createOscillator();
-    osc.type = "triangle";
+    osc.type = this.music.wave ?? "triangle";
     osc.frequency.value = midiToFreq(this.noteMidi(degree));
     const gain = ctx.createGain();
     const now = ctx.currentTime;
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(0.16, now + 0.02);
+    gain.gain.linearRampToValueAtTime(this.music.gain ?? 0.16, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.6);
     osc.connect(gain);
     gain.connect(this.master);

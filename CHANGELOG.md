@@ -5,6 +5,19 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.19.0] — 2026-12-21
+
+Chủ vườn đề xuất bổ sung vài bài nhạc nghe trong trình mô phỏng,
+kiểu radio nhỏ đặt trong đảo, bấm nút đổi nhạc hoặc tắt nhạc.
+
+### Added
+
+- **Radio của đảo** ở góc dưới khung mô phỏng: 5 kênh nhạc sinh
+  từ chính nhạc của đảo — Nhạc của đảo, Bình minh, Rừng mưa,
+  Chợ phiên, Đêm đom đóm — mỗi kênh khác nhịp, cao độ, âm sắc và
+  giai điệu. Nút ⏮/⏭ đổi kênh, ▶/⏸ bật tắt; nút nhạc trong menu
+  ☰ đồng bộ theo radio.
+
 ## [0.18.2] — 2026-12-21
 
 Đo dài hạn 8 đảo × 1 năm đảo: tổ hợp gene gần như không xuất

@@ -501,7 +501,7 @@ function plant(seed, { updateUrl = true } = {}) {
     url.searchParams.set("seed", world.seed);
     window.history.replaceState(null, "", url);
   }
-  if (player.playing) player.start(world.music);
+  if (player.playing) playRadio();
   renderInfo();
   startLoop();
 }
@@ -559,18 +559,41 @@ $("speed-button").addEventListener("click", () => {
   }
 });
 
-$("sound-button").addEventListener("click", () => {
+// Island radio (v0.19.0, garden owner's request): a few generative
+// stations derived from the island's own music, small and inside
+// the simulation. Prev/next switch station, play toggles on/off.
+const RADIO_STATIONS = [
+  { name: "Nhạc của đảo", make: (m) => m },
+  { name: "Bình minh", make: (m) => ({ ...m, tempo: Math.round(m.tempo * 0.8), rootMidi: m.rootMidi + 5, wave: "sine" }) },
+  { name: "Rừng mưa", make: (m) => ({ ...m, tempo: Math.round(m.tempo * 0.65), rootMidi: m.rootMidi - 5, motif: [...m.motif].reverse() }) },
+  { name: "Chợ phiên", make: (m) => ({ ...m, tempo: Math.round(m.tempo * 1.35), rootMidi: m.rootMidi + 7, wave: "square", gain: 0.07 }) },
+  { name: "Đêm đom đóm", make: (m) => ({ ...m, tempo: Math.round(m.tempo * 0.55), rootMidi: m.rootMidi - 12, wave: "sine", motif: m.motif.map((d, i) => (i % 2 ? null : d)) }) },
+];
+let radioStation = 0;
+function renderRadio() {
+  $("radio-label").textContent = `📻 ${RADIO_STATIONS[radioStation].name}`;
+  $("radio-toggle").textContent = player.playing ? "⏸" : "▶";
   const button = $("sound-button");
-  if (player.playing) {
-    player.stop();
-    button.textContent = "Nghe nhạc của đảo";
-    button.setAttribute("aria-pressed", "false");
-  } else {
-    player.start(world.music);
-    button.textContent = "Tắt nhạc";
-    button.setAttribute("aria-pressed", "true");
-  }
+  button.textContent = player.playing ? "Tắt nhạc" : "Nghe nhạc của đảo";
+  button.setAttribute("aria-pressed", String(player.playing));
+}
+function playRadio() {
+  player.start(RADIO_STATIONS[radioStation].make(world.music));
+  renderRadio();
+}
+$("radio-toggle").addEventListener("click", () => {
+  if (player.playing) { player.stop(); renderRadio(); } else playRadio();
 });
+$("radio-next").addEventListener("click", () => {
+  radioStation = (radioStation + 1) % RADIO_STATIONS.length;
+  playRadio();
+});
+$("radio-prev").addEventListener("click", () => {
+  radioStation = (radioStation + RADIO_STATIONS.length - 1) % RADIO_STATIONS.length;
+  playRadio();
+});
+$("sound-button").addEventListener("click", () => $("radio-toggle").click());
+renderRadio();
 
 $("copy-button").addEventListener("click", async () => {
   const hint = $("copy-hint");

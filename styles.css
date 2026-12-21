@@ -360,3 +360,15 @@ canvas#island:active { cursor: grabbing; }
 #menu-panel[hidden] { display: none; }
 #menu-panel .hud { position: static; flex-wrap: wrap; }
 #menu-panel #fullscreen-button { position: static; align-self: flex-start; opacity: 1; }
+
+/* Island radio (v0.19.0): small, inside the simulation. */
+#radio {
+  position: absolute; right: 1.1rem; bottom: 1.1rem; z-index: 6;
+  display: flex; align-items: center; gap: 0.3rem;
+  padding: 0.35rem 0.55rem; border-radius: 999px;
+  background: rgba(255, 253, 246, 0.55);
+  backdrop-filter: blur(10px) saturate(1.2);
+  font-size: 0.85rem;
+}
+#radio button { min-width: 2rem; padding: 0.2rem 0.35rem; }
+#radio-label { white-space: nowrap; }
