@@ -665,12 +665,16 @@ export function drawWorld(
         ? { ...species, hue: (species.hue + animal.geneFx.hue) % 360 }
         : species;
       if (animal.geneFx?.glow && !dead) {
-        const halo = ctx.createRadialGradient(animal.x * cell, mapTop + animal.y * cell, 1, animal.x * cell, mapTop + animal.y * cell, cell * 0.9);
-        halo.addColorStop(0, "rgba(255,240,160,0.55)");
+        const night = hour < 6 || hour > 18 ? 1 : hour < 8 || hour > 16.5 ? 0.6 : 0.3;
+        const pulse = 1 + Math.sin(seconds * 2.4 + animal.homeX * 3) * 0.15;
+        const haloR = cell * 1.5 * pulse;
+        const halo = ctx.createRadialGradient(animal.x * cell, mapTop + animal.y * cell, 1, animal.x * cell, mapTop + animal.y * cell, haloR);
+        halo.addColorStop(0, `rgba(255,240,160,${0.75 * night})`);
+        halo.addColorStop(0.5, `rgba(255,225,120,${0.35 * night})`);
         halo.addColorStop(1, "rgba(255,240,160,0)");
         ctx.fillStyle = halo;
         ctx.beginPath();
-        ctx.arc(animal.x * cell, mapTop + animal.y * cell, cell * 0.9, 0, Math.PI * 2);
+        ctx.arc(animal.x * cell, mapTop + animal.y * cell, haloR, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.save();

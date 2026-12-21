@@ -5,6 +5,20 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.18.2] — 2026-12-21
+
+Đo dài hạn 8 đảo × 1 năm đảo: tổ hợp gene gần như không xuất
+hiện (55,4% con mồi không gene, tổ hợp chỉ ~1,3%), gene phát
+sáng chỉ có mặt trong 35,9% mẫu.
+
+### Fixed
+
+- **Đột biến nhìn thấy rõ**: tăng gene sáng lập/thừa hưởng/đột
+  biến mới, hào quang phát sáng to hơn, nhấp nháy, đậm rõ ban
+  đêm. Đo lại: con không gene còn 14,3%, con có tổ hợp lên 9,0%,
+  mẫu có con phát sáng lên 69,3%. Đánh đổi: tổng con mồi trung
+  bình 22,7 → 21,6 và gene có hại lan hơn.
+
 ## [0.18.1] — 2026-12-20
 
 Cuộn tới khung đảo sau khi trang dựng xong để focus đúng chỗ.

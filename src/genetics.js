@@ -40,8 +40,8 @@ const IDS = Object.keys(TRAITS);
 
 export function founderGenes(rng) {
   const genes = [];
-  if (rng() < 0.4) genes.push(IDS[Math.floor(rng() * IDS.length)]);
-  if (rng() < 0.12) {
+  if (rng() < 0.6) genes.push(IDS[Math.floor(rng() * IDS.length)]);
+  if (rng() < 0.3) {
     const extra = IDS[Math.floor(rng() * IDS.length)];
     if (!genes.includes(extra)) genes.push(extra);
   }
@@ -51,14 +51,14 @@ export function founderGenes(rng) {
 export function inheritGenes(rng, motherGenes = [], fatherGenes = []) {
   const genes = [];
   for (const gene of [...motherGenes, ...fatherGenes]) {
-    if (!genes.includes(gene) && rng() < 0.5) genes.push(gene);
+    if (!genes.includes(gene) && rng() < 0.7) genes.push(gene);
   }
   // Mutation: a brand-new trait appears, or one is lost.
-  if (rng() < 0.14) {
+  if (rng() < 0.24) {
     const fresh = IDS[Math.floor(rng() * IDS.length)];
     if (!genes.includes(fresh)) genes.push(fresh);
   }
-  if (genes.length > 0 && rng() < 0.05) {
+  if (genes.length > 0 && rng() < 0.03) {
     genes.splice(Math.floor(rng() * genes.length), 1);
   }
   return genes.slice(0, 4);
