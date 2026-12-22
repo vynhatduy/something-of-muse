@@ -355,9 +355,20 @@ test("more species and tree types, founding island unchanged", () => {
 
 test("radio songs: original English lyrics", async () => {
   const { RADIO_SONGS } = await import("../src/audio.js");
-  assert.equal(RADIO_SONGS.length, 3);
+  assert.equal(RADIO_SONGS.length, 4);
   for (const song of RADIO_SONGS) {
     assert.ok(song.title && song.lines.length >= 6);
     assert.ok(song.lines.every((line) => /[A-Za-z]/.test(line)));
   }
+});
+
+test("christmas week window and song", async () => {
+  const { isChristmasWeek } = await import("../src/render.js");
+  assert.equal(isChristmasWeek(new Date(2026, 11, 19)), false);
+  assert.equal(isChristmasWeek(new Date(2026, 11, 20)), true);
+  assert.equal(isChristmasWeek(new Date(2026, 11, 25)), true);
+  assert.equal(isChristmasWeek(new Date(2026, 11, 27)), false);
+  assert.equal(isChristmasWeek(new Date(2026, 0, 25)), false);
+  const { RADIO_SONGS } = await import("../src/audio.js");
+  assert.ok(RADIO_SONGS.some((song) => song.title === "Christmas on the Island"));
 });

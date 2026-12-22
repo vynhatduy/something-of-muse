@@ -5,6 +5,35 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.21.0] — 2026-12-21
+
+Giáng sinh tới gần (còn 3 ngày ở Los Angeles) và radio vừa có lời
+hát, nên đảo đón Noel luôn — vẫn giữ nguyên bản sửa thẻ con vật
+của 0.20.1 trong cùng bản này.
+
+### Added
+
+- **Bài hát Noel gốc** *Christmas on the Island* trên radio đảo
+  (kênh thứ 9), lời tiếng Anh viết riêng, nền chuông sine cao hơn
+  các bài thường.
+- **Đèn Noel trên cây thông** từ 20–26/12 theo lịch máy người xem:
+  bóng đèn 4 màu nhấp nháy lệch pha từng cây và một ngôi sao trên
+  ngọn. Chỉ là trang trí ở lớp vỏ vẽ; thế giới tất định không đổi,
+  qua Noel đèn tự tắt.
+
+## [0.20.1] — 2026-12-21
+
+Kiểm chứng trang thật v0.19.0 phát hiện thẻ thông tin con vật chỉ
+hiện khi mở menu ☰: thẻ bị lồng trong `#menu-panel` từ v0.18.0,
+nên bấm vào con vật mà không mở menu thì không thấy gene/tổ hợp.
+
+### Fixed
+
+- **Thẻ con vật hiện ngay khi bấm**: đưa thẻ ra khỏi menu ☰, đặt
+  thẳng trên sân khấu đảo như radio. Đóng menu không còn giấu thẻ.
+  Thêm test cấu trúc ghim thẻ nằm ngoài `#menu-panel`. Đây là bản
+  sửa lỗi thuần, niềm vui nhỏ của phiên bản sau sẽ bù (luật 8).
+
 ## [0.20.0] — 2026-12-21
 
 Chủ vườn đề xuất dựng thêm vài bài nhạc có lời tiếng Anh và gán

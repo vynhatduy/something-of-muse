@@ -352,10 +352,16 @@ function paintBiomeTexture(ctx, world, cell, quality) {
 
 // --- frame -----------------------------------------------------------------
 
+// Christmas week (v0.21.0): Dec 20-26 in the viewer's own calendar.
+// Shell-only decoration; the deterministic world never changes.
+export function isChristmasWeek(date = new Date()) {
+  return date.getMonth() === 11 && date.getDate() >= 20 && date.getDate() <= 26;
+}
+
 export function drawWorld(
   ctx,
   world,
-  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 }, ecosystem = null, season = "", selected = null } = {},
+  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 }, ecosystem = null, season = "", selected = null, christmas = isChristmasWeek() } = {},
 ) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
@@ -624,6 +630,33 @@ export function drawWorld(
         }
         ctx.fill();
       }
+    }
+    if (christmas && treeState === "alive" && treeType === "pine") {
+      // Fairy lights + a star, twinkling out of phase per tree.
+      const bulbColors = ["#ffd166", "#ef476f", "#06d6a0", "#4cc9f0"];
+      for (let b = 0; b < 9; b++) {
+        const t = b / 8;
+        const bx = topX + Math.sin(t * Math.PI * 3 + tree.phase) * r * (0.75 - t * 0.45);
+        const by = topY + r * (0.55 - t * 1.15);
+        const twinkle = 0.55 + 0.45 * Math.sin(seconds * 3 + tree.phase * 4 + b * 1.7);
+        ctx.save();
+        ctx.globalAlpha = twinkle;
+        ctx.fillStyle = bulbColors[b % bulbColors.length];
+        ctx.shadowColor = bulbColors[b % bulbColors.length];
+        ctx.shadowBlur = 7;
+        ctx.beginPath();
+        ctx.arc(bx, by, Math.max(1.8, cell * 0.11), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.fillStyle = "#ffe8a3";
+      ctx.shadowColor = "#ffe8a3";
+      ctx.shadowBlur = 9;
+      ctx.beginPath();
+      ctx.arc(topX, topY - r * 0.78, Math.max(2.4, cell * 0.15), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
     if (treeState === "alive" && treeType === "fruit") {
       ctx.fillStyle = "rgba(230, 90, 60, 0.95)";

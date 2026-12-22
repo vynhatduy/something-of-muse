@@ -146,3 +146,22 @@ test("the hanging sun/moon: noon highest, midnight is the moon, pendulum sways",
   const swayB = celestialPosition(12, 1320, 950, 2.4);
   assert.notEqual(Math.round(swayA.x), Math.round(swayB.x), "the pendulum actually sways");
 });
+
+test("animal card lives outside the hidden ☰ menu (click shows it at once)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const menuStart = html.indexOf('id="menu-panel"');
+  const cardStart = html.indexOf('id="animal-panel"');
+  assert.ok(menuStart >= 0 && cardStart >= 0, "menu and animal card both exist");
+  // Walk div tags from the menu opening; the card must appear only
+  // after the menu's own closing tag, or it stays invisible until
+  // the visitor opens ☰ (the v0.18.0 regression).
+  let depth = 1; // the menu opening tag itself
+  let menuEnd = -1;
+  for (const m of html.slice(menuStart).matchAll(/<(\/?)div\b[^>]*>/g)) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) { menuEnd = menuStart + m.index; break; }
+  }
+  assert.ok(menuEnd > menuStart, "menu panel closes");
+  assert.ok(cardStart > menuEnd, "animal card must not be nested inside #menu-panel");
+});

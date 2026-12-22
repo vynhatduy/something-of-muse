@@ -135,6 +135,18 @@ export const RADIO_SONGS = [
     ],
   },
   {
+    title: "Christmas on the Island",
+    tempo: 84, rootShift: 12, pitch: 1.1, rate: 0.95, wave: "sine",
+    lines: [
+      "Christmas lights on the pine trees glow",
+      "Little feet dancing in the soft white snow",
+      "Hang a berry star where the fireflies play",
+      "Every small island has a holiday",
+      "Sing by the radio, warm and bright",
+      "Merry Christmas, island, good night",
+    ],
+  },
+  {
     title: "Morning Market",
     tempo: 112, rootShift: 7, pitch: 0.95, rate: 1.05,
     lines: [
@@ -150,7 +162,7 @@ export const RADIO_SONGS = [
 
 export class SongPlayer extends AmbientPlayer {
   startSong(music, song) {
-    this.start({ ...music, tempo: song.tempo, rootMidi: music.rootMidi + song.rootShift, gain: 0.09 });
+    this.start({ ...music, tempo: song.tempo, rootMidi: music.rootMidi + song.rootShift, gain: 0.09, wave: song.wave ?? music.wave });
     this.song = song;
     this.line = 0;
     this.singLine();
