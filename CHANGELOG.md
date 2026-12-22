@@ -5,6 +5,17 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.21.1] — 2026-12-22
+
+Kiểm chứng trang thật v0.21.0: thẻ con vật đã hiện ngay khi menu
+đóng, nhưng đèn Noel trên cây thông quá nhỏ ở đồ họa Thấp, gần
+như không nhận ra.
+
+### Fixed
+
+- Đèn Noel to hơn, sao trên ngọn to hơn, và cây tán tròn cũng
+  được treo đèn cùng cây thông.
+
 ## [0.21.0] — 2026-12-21
 
 Giáng sinh tới gần (còn 3 ngày ở Los Angeles) và radio vừa có lời

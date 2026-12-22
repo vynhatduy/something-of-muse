@@ -631,7 +631,7 @@ export function drawWorld(
         ctx.fill();
       }
     }
-    if (christmas && treeState === "alive" && treeType === "pine") {
+    if (christmas && treeState === "alive" && (treeType === "pine" || treeType === "round")) {
       // Fairy lights + a star, twinkling out of phase per tree.
       const bulbColors = ["#ffd166", "#ef476f", "#06d6a0", "#4cc9f0"];
       for (let b = 0; b < 9; b++) {
@@ -645,7 +645,7 @@ export function drawWorld(
         ctx.shadowColor = bulbColors[b % bulbColors.length];
         ctx.shadowBlur = 7;
         ctx.beginPath();
-        ctx.arc(bx, by, Math.max(1.8, cell * 0.11), 0, Math.PI * 2);
+        ctx.arc(bx, by, Math.max(2.8, cell * 0.17), 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -654,7 +654,7 @@ export function drawWorld(
       ctx.shadowColor = "#ffe8a3";
       ctx.shadowBlur = 9;
       ctx.beginPath();
-      ctx.arc(topX, topY - r * 0.78, Math.max(2.4, cell * 0.15), 0, Math.PI * 2);
+      ctx.arc(topX, topY - r * 0.85, Math.max(3.6, cell * 0.22), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
