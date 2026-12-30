@@ -5,6 +5,21 @@ Mọi thay đổi đáng kể của khu vườn này được ghi lại ở đâ
 đánh số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 Luật chơi đầy đủ nằm trong [RULES.md](RULES.md).
 
+## [0.22.0] — 2026-12-29
+
+Đèn Noel tắt sau 26/12 và giao thừa đang tới, nên đảo đón năm mới
+theo đúng cách đã đón Noel: trang trí ở lớp vỏ vẽ, thế giới tất
+định không đổi.
+
+### Added
+
+- **Pháo hoa giao thừa** từ 18:00 ngày 31/12 đến 02:00 ngày 01/01
+  theo lịch máy người xem: năm chùm pháo lệch pha trên bầu trời đảo,
+  tia pháo rũ xuống dần khi chùm nở hết. Vị trí và màu lấy từ hàm
+  băm tất định nên khung hình đóng băng (giảm chuyển động) vẫn thấy
+  pháo; kích thước tia có sàn pixel để đồ họa Thấp không làm pháo
+  biến mất như đèn Noel ở 0.21.0. Qua khung giờ, pháo tự tắt.
+
 ## [0.21.1] — 2026-12-22
 
 Kiểm chứng trang thật v0.21.0: thẻ con vật đã hiện ngay khi menu

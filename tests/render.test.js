@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { generateWorld } from "../src/world.js";
-import { sampleTerrainColor, mixRgb, hash2, drawWorld } from "../src/render.js";
+import { sampleTerrainColor, mixRgb, hash2, drawWorld, isNewYearWindow } from "../src/render.js";
 import { QUALITY_LEVELS } from "../src/quality.js";
 
 test("terrain sampling is deterministic and in gamut", () => {
@@ -164,4 +164,26 @@ test("animal card lives outside the hidden ☰ menu (click shows it at once)", a
   }
   assert.ok(menuEnd > menuStart, "menu panel closes");
   assert.ok(cardStart > menuEnd, "animal card must not be nested inside #menu-panel");
+});
+
+test("new year fireworks window boundaries (v0.22.0)", () => {
+  assert.equal(isNewYearWindow(new Date(2026, 11, 31, 17, 59)), false);
+  assert.equal(isNewYearWindow(new Date(2026, 11, 31, 18, 0)), true);
+  assert.equal(isNewYearWindow(new Date(2026, 11, 31, 23, 59)), true);
+  assert.equal(isNewYearWindow(new Date(2027, 0, 1, 0, 0)), true);
+  assert.equal(isNewYearWindow(new Date(2027, 0, 1, 1, 59)), true);
+  assert.equal(isNewYearWindow(new Date(2027, 0, 1, 2, 0)), false);
+  assert.equal(isNewYearWindow(new Date(2026, 11, 30, 23, 0)), false);
+  // The fireworks branch itself must execute at Low graphics too,
+  // not only import (the v0.21.1 lights lesson).
+  globalThis.document = { createElement: () => stubCanvas() };
+  try {
+    const world = generateWorld("duy");
+    const canvas = stubCanvas(660, 475);
+    drawWorld(canvas.getContext("2d"), world, {
+      hour: 0, tick: 2600, quality: QUALITY_LEVELS.low, newYear: true,
+    });
+  } finally {
+    delete globalThis.document;
+  }
 });

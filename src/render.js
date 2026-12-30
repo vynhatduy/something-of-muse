@@ -358,10 +358,70 @@ export function isChristmasWeek(date = new Date()) {
   return date.getMonth() === 11 && date.getDate() >= 20 && date.getDate() <= 26;
 }
 
+// New Year fireworks (v0.22.0): Dec 31 from 18:00 to Jan 1 02:00 in
+// the viewer's own calendar. Shell-only decoration, like the
+// Christmas lights; the deterministic world never changes.
+export function isNewYearWindow(date = new Date()) {
+  const month = date.getMonth();
+  const day = date.getDate();
+  const hour = date.getHours();
+  return (month === 11 && day === 31 && hour >= 18) || (month === 0 && day === 1 && hour < 2);
+}
+
+const FIREWORK_COLORS = ["#ffd166", "#ff7aa2", "#7ae0ff", "#b8f26d", "#c39bff", "#ffffff"];
+
+// Five bursts on staggered cycles so the sky is never empty and never
+// crowded. Positions and colours come from hash2, not Math.random,
+// so a frozen frame (reduced motion) still shows finished bursts.
+// Spark size has a floor in pixels: at Low graphics the Christmas
+// lights once vanished (v0.21.1), and fireworks must not repeat that.
+function drawFireworks(ctx, W, H, seconds) {
+  ctx.save();
+  ctx.lineCap = "round";
+  const cycle = 3.2;
+  for (let burst = 0; burst < 5; burst++) {
+    const phase = ((seconds / cycle + burst / 5) % 1 + 1) % 1;
+    const round = Math.floor(seconds / cycle + burst / 5);
+    const cx = (0.14 + hash2(burst, round, 701) * 0.72) * W;
+    const cy = (0.08 + hash2(burst, round, 702) * 0.2) * H;
+    const radius = (0.035 + phase * 0.085) * Math.min(W, H * 1.4);
+    const alpha = Math.max(0, 1 - phase * 1.15);
+    if (alpha <= 0) continue;
+    const color = FIREWORK_COLORS[(burst + round) % FIREWORK_COLORS.length];
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 10;
+    ctx.lineWidth = Math.max(2, W / 520);
+    const sparks = 18;
+    for (let i = 0; i < sparks; i++) {
+      const angle = (i / sparks) * Math.PI * 2 + hash2(i, burst, 703) * 0.16;
+      const reach = radius * (0.78 + hash2(i, round, 704) * 0.34);
+      const droop = phase * phase * radius * 0.35;
+      const x1 = cx + Math.cos(angle) * reach * 0.62;
+      const y1 = cy + Math.sin(angle) * reach * 0.62 + droop * 0.5;
+      const x2 = cx + Math.cos(angle) * reach;
+      const y2 = cy + Math.sin(angle) * reach + droop;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x2, y2, Math.max(2.2, W / 460), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(2.6, W / 420), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function drawWorld(
   ctx,
   world,
-  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 }, ecosystem = null, season = "", selected = null, christmas = isChristmasWeek() } = {},
+  { hour = 10, tick = 0, quality = QUALITY_LEVELS.high, view = { scale: 1, x: 0, y: 0 }, ecosystem = null, season = "", selected = null, christmas = isChristmasWeek(), newYear = isNewYearWindow() } = {},
 ) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
@@ -918,6 +978,10 @@ export function drawWorld(
     ctx.stroke();
     ctx.restore();
   }
+
+  // New Year fireworks over the island (v0.22.0), in front of the
+  // clouds so the bursts read clearly even at Low graphics.
+  if (newYear) drawFireworks(ctx, W, H, seconds);
 
   ctx.restore(); // end of camera transform
 
